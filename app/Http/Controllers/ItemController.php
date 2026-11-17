@@ -7,7 +7,7 @@ use App\Models\Item;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Uspdev\Replicado\Pessoa;
-use Uspdev\Replicado\DB;
+use Uspdev\Replicado\Bempatrimoniado;
 
 class ItemController extends Controller
 {
@@ -106,27 +106,18 @@ class ItemController extends Controller
     {
         Gate::authorize('admin');
 
+        // aceita "200.106863", "200106863" — guarda só os dígitos
         $numpat = preg_replace('/\D/', '', $request->string('q')->toString());
 
         if (strlen($numpat) < 3) {
             return response()->json([]);
         }
 
-        // numpat é decimal no sybase: converte pra varchar antes do LIKE
-        $bens = DB::fetch(
-            "SELECT TOP 10 numpat, stabem, epfmarpat, epforibem, numidfpat
-            FROM BEMPATRIMONIADO
-            WHERE CONVERT(VARCHAR(12), numpat) LIKE '%{$numpat}%'"
-        ) ?: []; // DB::fetch devolve FALSE quando vazio
-
-        /*registro vem como array associativo,
-        vários vêm como array de arrays — uniformiza:*/
-        if (isset($bens['numpat'])) {
-            $bens = [$bens];
-        }
-
         return response()->json(
-            collect($bens)->map(fn ($b) => $this->formatarBem($b))->values()
+            collect([Bempatrimoniado::dump($numpat)])
+                ->filter()
+                ->map(fn ($b) => $this->formatarBem($b))
+                ->values()
         );
     }
 
