@@ -31,7 +31,7 @@ class ItemCrudTest extends DuskTestCase
      * - upload de foto via arquivo
      * - visualização, remoção de foto, edição
      * - exclusão do registro
-     * - registro com NºUSP e patrimônio (mutator grava sem pontos)
+     * - registro com NºUSP (validado no replicado) e recusa de patrimônio inexistente
      */
     public function test_crud(): void
     {
@@ -58,10 +58,11 @@ class ItemCrudTest extends DuskTestCase
             // Preenche form sem NºUSP (teste de validação)
             $browser->type('origem', 'ADM-FFLCH')
                 ->type('destino', 'Letras')
-                ->press('Registrar')
+                ->press('Salvar')
                 ->pause(1000)
                 ->assertSee('O nome é obrigatório quando não há NºUSP.')
                 ->assertSee('O documento é obrigatório quando não há NºUSP.')
+                ->assertSee('A observação é obrigatória quando não há número de patrimônio.')
                 ->type('nome', 'Zé Ninguém')
                 ->select('tipo_documento', 'RG')
                 ->type('documento', '852963741')
@@ -73,7 +74,7 @@ class ItemCrudTest extends DuskTestCase
                 ->waitFor('.foto-thumb', 5)
                 ->assertVisible('.foto-thumb img');
 
-            $browser->press('Registrar')
+            $browser->press('Salvar')
                 ->pause(1000);
 
             // Verifica se o Item foi registrado
@@ -120,13 +121,25 @@ class ItemCrudTest extends DuskTestCase
                 ->assertPathIs('/itens/create');
 
             // Preenche form com NºUSP
+            // NºUSP é somente leitura (preenchido pela janela "Buscar pessoa", que
+            // consulta o replicado); no teste o valor é definido direto no campo.
+            // O servidor confere o NºUSP no replicado e grava o nome de lá: com
+            // REPLICADO_FAKE=1 (CI) a pessoa fake é 111111 - Lucas Andrade Ferreira
+            $browser->script("document.getElementById('codpes').value = '111111'");
             $browser->type('origem', 'ADM-FFLCH')
                 ->type('destino', 'Letras')
-                ->type('codpes', '1111')
-                ->type('nome', 'João sem braço')
+                ->type('nome', 'Nome digitado que será substituído')
                 ->type('patrimonio', '200.1111.98')
                 ->type('observacao', 'Texto sobre o item')
-                ->press('Registrar')
+                ->press('Salvar')
+                ->pause(1000);
+
+            // Patrimônio inexistente no replicado é recusado (no modo fake do CI
+            // não há dados de patrimônio, então nenhum é encontrado); sem ele,
+            // o registro é salvo
+            $browser->assertSee('Patrimônio não encontrado na base USP.')
+                ->clear('patrimonio')
+                ->press('Salvar')
                 ->pause(100);
 
             // Verifica se o Item foi registrado
@@ -134,9 +147,8 @@ class ItemCrudTest extends DuskTestCase
                 ->assertSee('Item registrado com sucesso!')
                 ->assertSee('Letras')
                 ->assertSee('ADM-FFLCH')
-                ->assertSee('João sem braço')
-                ->assertSee('1111')
-                ->assertSee('200111198');
+                ->assertSee('Lucas Andrade Ferreira')
+                ->assertSee('111111');
 
             // Teste view show do item
             $browser->clickLink('Ver')

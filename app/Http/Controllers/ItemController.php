@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SalvarFotosItem;
 use App\Http\Requests\ItemRequest;
 use App\Models\Item;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Uspdev\Replicado\Pessoa;
-use Uspdev\Replicado\Bempatrimoniado;
 
 class ItemController extends Controller
 {
@@ -26,13 +24,13 @@ class ItemController extends Controller
         return view('itens.create');
     }
 
-    public function store(ItemRequest $request, FotoController $fotoController)
+    public function store(ItemRequest $request, SalvarFotosItem $salvarFotos)
     {
         $item = new Item;
         $item->fill($request->validated());
         $item->save();
 
-        $fotoController->salvarFotos($request->input('fotos', []), $item);
+        $salvarFotos->handle($item, $request->input('fotos', []));
 
         return redirect('/itens')->with('alert-success', 'Item registrado com sucesso!');
     }
@@ -53,12 +51,14 @@ class ItemController extends Controller
         return view('itens.edit', ['item' => $item]);
     }
 
-    public function update(ItemRequest $request, Item $item, FotoController $fotoController)
+    public function update(ItemRequest $request, Item $item, SalvarFotosItem $salvarFotos)
     {
+        Gate::authorize('admin');
+
         $item->fill($request->validated());
         $item->save();
 
-        $fotoController->salvarFotos($request->input('fotos', []), $item);
+        $salvarFotos->handle($item, $request->input('fotos', []));
 
         return redirect("/itens/{$item->id}")->with('alert-success', 'Registro editado com sucesso!');
     }
@@ -73,70 +73,5 @@ class ItemController extends Controller
         $item->delete();
 
         return redirect('/itens')->with('alert-success', 'Registro apagado com sucesso!');
-    }
-
-    // Autocomplete de NºUSP 
-    public function buscarPessoas(Request $request)
-    {
-        Gate::authorize('admin');
-
-        $busca = trim($request->string('q')->toString());
-        if (mb_strlen($busca) < 3) {
-            return response()->json([]);
-        }
-
-        $resultado = Pessoa::procurarPorCodigoOuNome($busca, false);
-        if (!is_array($resultado)) { // erro de consulta
-            return response()->json([]);
-        }
-
-        return response()->json(
-            collect($resultado)
-                ->take(10)
-                ->map(fn ($p) => [
-                    'codpes' => (int) $p['codpes'],
-                    'nome'   => trim($p['nompesttd']),
-                ])
-                ->values()
-        );
-    }
-
-    // Autocomplete de patrimônio
-    public function buscarPatrimonios(Request $request)
-    {
-        Gate::authorize('admin');
-
-        // aceita "200.106863", "200106863" — guarda só os dígitos
-        $numpat = preg_replace('/\D/', '', $request->string('q')->toString());
-
-        if (strlen($numpat) < 3) {
-            return response()->json([]);
-        }
-
-        return response()->json(
-            collect([Bempatrimoniado::dump($numpat)])
-                ->filter()
-                ->map(fn ($b) => $this->formatarBem($b))
-                ->values()
-        );
-    }
-
-    private function formatarBem(array $bem): array
-    {
-        // array_filter sem callback remove os nulls/vazios de uma vez
-        $detalhes = array_filter([
-            'Situação' => $bem['stabem'] ?? null,
-            'Marca'    => $bem['epfmarpat'] ?? null,
-            'Origem'   => $bem['epforibem'] ?? null,
-        ]);
-
-        // numidfpat = número de série da etiqueta do bem (quando existir)
-        $serie = trim((string) ($bem['numidfpat'] ?? ''));
-
-        return [
-            'numpat'       => preg_replace('/\D/', '', (string) $bem['numpat']), // tira o ".0000" do decimal
-            'detalhes'     => $detalhes + ($serie !== '' ? ['Série' => $serie] : []),
-            'numero_serie' => $serie !== '' ? $serie : null, // null quando o bem não tem série
-        ];
     }
 }

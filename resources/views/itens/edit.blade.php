@@ -13,77 +13,116 @@
                 <form method="POST" action="/itens/{{ $item->id }}">
                     @csrf
                     @method('PATCH')
-                    <div class="mb-3">
-                        <label class="form-label">Origem</label>
-                        <input type="text" class="form-control" name="origem" id="origem" value="{{ old('origem', $item->origem) }}">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Destino</label>
-                        <input type="text" class="form-control" name="destino" id="destino" value="{{ old('destino', $item->destino) }}">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">NºUSP</label>
-                        <input type="text" class="form-control" name="codpes" id="codpes"
-                               list="lista-pessoas" autocomplete="off" value="{{ old('codpes', $item->codpes) }}">
-                        <datalist id="lista-pessoas"></datalist>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Nome</label>
-                        <input type="text" class="form-control" name="nome" id="nome" value="{{ old('nome', $item->nome) }}">
-                    </div>
-                    <div class="row">
-                        <div class="col-12 col-md-5 mb-3">
-                            <label class="form-label">Tipo do Documento</label>
-                            <select class="form-select" name="tipo_documento" id="tipo_documento">
-                                @foreach(\App\Models\Item::TIPOS_DOCUMENTO as $tipo)
-                                    <option value="{{ $tipo }}" @selected(old('tipo_documento', $item->tipo_documento ?? 'CPF') === $tipo)>{{ $tipo }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-12 col-md-7 mb-3">
-                            <label class="form-label">Documento</label>
-                            <input type="text" class="form-control" name="documento" id="documento" value="{{ old('documento', $item->documento) }}">
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Patrimônio</label>
-                        <input type="text" class="form-control" name="patrimonio" id="patrimonio"
-                               list="lista-patrimonios" autocomplete="off" value="{{ old('patrimonio', $item->patrimonio) }}">
-                        <datalist id="lista-patrimonios"></datalist>
-                        <div id="info-patrimonio" class="form-text"></div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Número de Série</label>
-                        <input type="text" class="form-control" name="numero_serie" id="numero_serie" value="{{ old('numero_serie', $item->numero_serie) }}">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Observação</label>
-                        <textarea class="form-control" name="observacao" id="observacao" rows="3">{{ old('observacao', $item->observacao) }}</textarea>
-                    </div>
-
-                    {{-- Upload de novas fotos --}}
-                    <div class="mb-3">
-                        <label class="form-label">Adicionar fotos</label>
-                        <div class="mb-2">
-                            <video id="video" autoplay class="img-thumbnail w-100 mb-2 d-none" style="max-height: 200px;"></video>
-                            <div class="d-flex gap-2 mb-2">
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="ligarWebcam()">
-                                    <i class="fas fa-camera"></i> Ligar Câmera
-                                </button>
-                                <button type="button" class="btn btn-secondary btn-sm" onclick="pararWebcam()">
-                                    Desligar
-                                </button>
-                                <button type="button" class="btn btn-success btn-sm" onclick="tirarFoto()" id="btnTirar" disabled>
-                                    Tirar Foto
-                                </button>
+                    <div class="card mb-3">
+                        <div class="card-header font-weight-bold"><i class="fas fa-map-marker-alt mr-1"></i> Local</div>
+                        <div class="card-body pb-0">
+                            <div class="mb-3">
+                                <label class="form-label">Origem</label>
+                                <input type="text" class="form-control" name="origem" id="origem" value="{{ old('origem', $item->origem) }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Destino</label>
+                                <input type="text" class="form-control" name="destino" id="destino" value="{{ old('destino', $item->destino) }}">
                             </div>
                         </div>
-                        <input type="file" class="form-control mb-2" id="arquivo" accept="image/*" multiple onchange="adicionarArquivos()">
-                        <div id="preview-fotos" class="foto-gallery"></div>
-                        <div id="fotos-hidden"></div>
+                    </div>
+                    <div class="card mb-3">
+                        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-user mr-1"></i> Pessoa</span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="abrir-busca-pessoa"
+                                data-toggle="modal" data-target="#modal-busca-pessoa">
+                                <i class="fas fa-search"></i> Buscar pessoa
+                            </button>
+                        </div>
+                        <div class="card-body pb-0">
+                            <div class="mb-3">
+                                <label class="form-label">NºUSP</label>
+                                <div class="form-row">
+                                    <div class="col-md-4">
+                                        {{-- somente leitura: preenchido apenas pela janela "Buscar pessoa" --}}
+                                        <input type="text" class="form-control" name="codpes" id="codpes"
+                                            autocomplete="off" readonly value="{{ old('codpes', $item->codpes) }}">
+                                    </div>
+                                    <div class="col-auto">
+                                        <button type="button" class="btn btn-outline-secondary" id="limpar-pessoa" title="Limpar NºUSP e nome">
+                                            <i class="fas fa-times"></i> Limpar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Nome</label>
+                                <input type="text" class="form-control" name="nome" id="nome" value="{{ old('nome', $item->nome) }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Tipo do Documento</label>
+                                <div class="form-row">
+                                    <div class="col-md-4">
+                                        <select class="form-control" name="tipo_documento" id="tipo_documento">
+                                            @foreach(\App\Models\Item::TIPOS_DOCUMENTO as $tipo)
+                                                <option value="{{ $tipo }}" @selected(old('tipo_documento', $item->tipo_documento ?? 'CPF') === $tipo)>{{ $tipo }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Documento</label>
+                                <input type="text" class="form-control" name="documento" id="documento" value="{{ old('documento', $item->documento) }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card mb-3">
+                        <div class="card-header font-weight-bold"><i class="fas fa-laptop mr-1"></i> Equipamento</div>
+                        <div class="card-body pb-0">
+                            <div class="mb-3">
+                                <label class="form-label">Patrimônio</label>
+                                <div class="form-row">
+                                    <div class="col-md-4">
+                                        <input type="text" class="form-control" name="patrimonio" id="patrimonio"
+                                            autocomplete="off" value="{{ old('patrimonio', $item->patrimonio) }}">
+                                    </div>
+                                    <div class="col-auto">
+                                        <button type="button" class="btn btn-outline-primary" name="buscar" id="buscar">
+                                            <i class="fas fa-search"></i> Buscar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Número de Série</label>
+                                <input type="text" class="form-control" name="numero_serie" id="numero_serie" value="{{ old('numero_serie', $item->numero_serie) }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Observação</label>
+                                <textarea class="form-control" name="observacao" id="observacao" rows="3">{{ old('observacao', $item->observacao) }}</textarea>
+                            </div>
+
+                            {{-- Upload de novas fotos --}}
+                            <div class="mb-3">
+                                <label class="form-label">Adicionar fotos</label>
+                                <div class="mb-2">
+                                    <video id="video" autoplay class="img-thumbnail w-100 mb-2 d-none" style="max-height: 200px;"></video>
+                                    <div class="d-flex mb-2">
+                                        <button type="button" class="btn btn-sm btn-outline-primary mr-2" onclick="ligarWebcam()">
+                                            <i class="fas fa-video"></i> Ligar câmera
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary mr-2" onclick="pararWebcam()">
+                                            <i class="fas fa-video-slash"></i> Desligar
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-success" onclick="tirarFoto()" id="btnTirar" disabled>
+                                            <i class="fas fa-camera"></i> Tirar foto
+                                        </button>
+                                    </div>
+                                </div>
+                                <input type="file" class="form-control mb-2" id="arquivo" accept="image/*" multiple onchange="adicionarArquivos()">
+                                <div id="preview-fotos" class="foto-gallery"></div>
+                                <div id="fotos-hidden"></div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="d-grid">
+                    <div>
                         <button type="submit" class="btn btn-primary">
                             <i class="fas fa-save"></i> Salvar
                         </button>
@@ -117,6 +156,7 @@
     </div>
 </div>
 
+@include('itens.partials.modal-busca-pessoa')
 <script>
 let stream = null;
 let fotosParaEnviar = @json(old('fotos', []));
@@ -202,5 +242,5 @@ atualizarPreviews();
 
 @section('javascripts_bottom')
 @parent
-@include('itens.partials.autocomplete')
+@include('itens.partials.busca-replicado')
 @endsection

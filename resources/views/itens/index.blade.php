@@ -35,10 +35,10 @@
                         <td>{{ $item->codpes }}</td>
                         <td>{{ $item->nome }}</td>
                         <td>{{ $item->patrimonio }}</td>
-                        <td class="d-flex gap-2">
-                            <a href="/itens/{{ $item->id }}" class="btn btn-sm btn-info">Ver</a>
+                        <td class="d-flex">
+                            <a href="/itens/{{ $item->id }}" class="btn btn-sm btn-info mr-1">Ver</a>
                             @can('admin')
-                                <a href="/itens/{{ $item->id }}/edit" class="btn btn-sm btn-warning">Editar</a>
+                                <a href="/itens/{{ $item->id }}/edit" class="btn btn-sm btn-warning mr-1">Editar</a>
                                 <form action="/itens/{{ $item->id }}" method="POST">
                                     @csrf
                                     @method('DELETE')
