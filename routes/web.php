@@ -4,11 +4,12 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\IndexController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\FotoController;
+use App\Http\Controllers\ReplicadoController;
 
 Route::get('/', [IndexController::class, 'index']);
 
 // CRUD Itens (protegidas)
-Route::middleware(['auth', 'can:admin'])->group(function () { 
+Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::get('/itens', [ItemController::class, 'index']);
     Route::get('/itens/create', [ItemController::class, 'create']);
     Route::post('/itens', [ItemController::class, 'store']);
@@ -17,4 +18,8 @@ Route::middleware(['auth', 'can:admin'])->group(function () {
     Route::patch('/itens/{item}', [ItemController::class, 'update']);
     Route::delete('/itens/{item}', [ItemController::class, 'destroy']);
     Route::delete('/fotos/{foto}', [FotoController::class, 'destroy']); // (views:edit e show)
+
+    // busca no replicado (botões Buscar dos formulários de itens)
+    Route::get('/replicado/pessoas', [ReplicadoController::class, 'pessoas']);
+    Route::get('/replicado/patrimonios', [ReplicadoController::class, 'patrimonios']);
 });

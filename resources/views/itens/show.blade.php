@@ -46,9 +46,9 @@
         </div>
         @endif
 
-        <div class="mt-3 d-flex gap-2">
+        <div class="mt-3 d-flex">
             @can('admin')
-            <a href="/itens/{{ $item->id }}/edit" class="btn btn-warning">
+            <a href="/itens/{{ $item->id }}/edit" class="btn btn-warning mr-2">
                 <i class="fas fa-edit"></i> Editar
             </a>
             <form action="/itens/{{ $item->id }}" method="POST">
