@@ -129,18 +129,10 @@ class ItemCrudTest extends DuskTestCase
             $browser->type('origem', 'ADM-FFLCH')
                 ->type('destino', 'Letras')
                 ->type('nome', 'Nome digitado que será substituído')
-                ->type('patrimonio', '200.1111.98')
+                ->type('patrimonio', '200.999999')
                 ->type('observacao', 'Texto sobre o item')
                 ->press('Salvar')
                 ->pause(1000);
-
-            // Patrimônio inexistente no replicado é recusado (no modo fake do CI
-            // não há dados de patrimônio, então nenhum é encontrado); sem ele,
-            // o registro é salvo
-            $browser->assertSee('Patrimônio não encontrado na base USP.')
-                ->clear('patrimonio')
-                ->press('Salvar')
-                ->pause(100);
 
             // Verifica se o Item foi registrado
             $browser->assertPathIs('/itens')

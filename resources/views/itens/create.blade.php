@@ -58,8 +58,9 @@
                                 <div class="form-row">
                                     <div class="col-md-4">
                                         <select class="form-control" name="tipo_documento" id="tipo_documento">
+                                            <option value="">Selecione...</option>
                                             @foreach(\App\Models\Item::TIPOS_DOCUMENTO as $tipo)
-                                                <option value="{{ $tipo }}" @selected(old('tipo_documento', 'CPF') === $tipo)>{{ $tipo }}</option>
+                                                <option value="{{ $tipo }}" @selected(old('tipo_documento') === $tipo)>{{ $tipo }}</option>
                                             @endforeach
                                         </select>
                                     </div>
