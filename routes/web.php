@@ -22,4 +22,5 @@ Route::middleware('auth')->group(function () {
     // busca no replicado (botões Buscar dos formulários de itens)
     Route::get('/replicado/pessoas', [ReplicadoController::class, 'pessoas']);
     Route::get('/replicado/patrimonios', [ReplicadoController::class, 'patrimonios']);
+    Route::get('/replicado/setores', [ReplicadoController::class, 'setores']); // origem/destino
 });

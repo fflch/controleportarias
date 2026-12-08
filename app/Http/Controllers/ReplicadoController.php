@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Uspdev\Replicado\Bempatrimoniado;
+use Uspdev\Replicado\DB;
 use Uspdev\Replicado\Pessoa;
+use Uspdev\Replicado\Replicado;
+use Uspdev\Replicado\Estrutura;
 
 // Consultas ao replicado usadas pelos botões Buscar dos formulários de itens
 class ReplicadoController extends Controller
@@ -57,6 +60,38 @@ class ReplicadoController extends Controller
                 ])
                 ->values()
         );
+    }
+
+    // Setores ativos da unidade (REPLICADO_CODUNDCLG), só o nome (nomset),
+    // usados como sugestões nos campos origem/destino dos formulários de itens.
+    // Fica em cache por um dia, pois a lista muda pouco.
+    public function setores()
+    {
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
+
+        $codund = Replicado::getConfig('codundclg');
+
+        // sem unidade configurada a consulta não teria filtro;
+        if (empty($codund)) {
+            return response()->json([]);
+        }
+
+        $resultado = Estrutura::listarSetores($codund);
+
+        if (! is_array($resultado)) {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            collect(is_array($resultado) ? $resultado : [])
+            ->pluck('nomset')
+            ->map(fn ($nome) => trim((string) $nome))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all()
+        );
+
     }
 
     // Busca de patrimônio

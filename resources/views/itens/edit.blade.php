@@ -16,14 +16,8 @@
                     <div class="card mb-3">
                         <div class="card-header font-weight-bold"><i class="fas fa-map-marker-alt mr-1"></i> Local</div>
                         <div class="card-body pb-0">
-                            <div class="mb-3">
-                                <label class="form-label">Origem</label>
-                                <input type="text" class="form-control" name="origem" id="origem" value="{{ old('origem', $item->origem) }}">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Destino</label>
-                                <input type="text" class="form-control" name="destino" id="destino" value="{{ old('destino', $item->destino) }}">
-                            </div>
+                            @include('itens.partials.campo-setor', ['campo' => 'origem', 'label' => 'Origem', 'valor' => old('origem', $item->origem)])
+                            @include('itens.partials.campo-setor', ['campo' => 'destino', 'label' => 'Destino', 'valor' => old('destino', $item->destino)])
                         </div>
                     </div>
                     <div class="card mb-3">
@@ -244,4 +238,5 @@ atualizarPreviews();
 @section('javascripts_bottom')
 @parent
 @include('itens.partials.busca-replicado')
+@include('itens.partials.select-setor-js')
 @endsection
