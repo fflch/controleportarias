@@ -8,8 +8,8 @@ use App\Http\Controllers\ReplicadoController;
 
 Route::get('/', [IndexController::class, 'index']);
 
-// CRUD Itens (protegidas)
-Route::middleware(['auth', 'can:admin'])->group(function () {
+// CRUD Itens (autorização feita nos controllers: admin ou portaria; apagar só admin)
+Route::middleware('auth')->group(function () {
     Route::get('/itens', [ItemController::class, 'index']);
     Route::get('/itens/create', [ItemController::class, 'create']);
     Route::post('/itens', [ItemController::class, 'store']);

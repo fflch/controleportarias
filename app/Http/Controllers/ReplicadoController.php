@@ -16,7 +16,7 @@ class ReplicadoController extends Controller
     // Busca de pessoa: pelo NºUSP (exata) ou pelo nome (fonética, só ativos)
     public function pessoas(Request $request)
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $busca = trim($request->string('q')->toString());
 
@@ -62,7 +62,7 @@ class ReplicadoController extends Controller
     // Busca de patrimônio
     public function patrimonios(Request $request)
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         // aceita "200.106863", "200106863" — guarda só os dígitos
         $numpat = preg_replace('/\D/', '', $request->string('q')->toString());

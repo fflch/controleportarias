@@ -10,7 +10,7 @@ class FotoController extends Controller
     // Deleta foto individualmente
     public function destroy(Foto $foto)
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $foto->delete();
         return back()->with('alert-success', 'Foto removida com sucesso!');

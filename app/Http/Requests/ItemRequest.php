@@ -20,7 +20,7 @@ class ItemRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return Gate::allows('admin');
+        return Gate::any(['admin', 'portaria']);
     }
 
     protected function prepareForValidation(): void

@@ -11,7 +11,7 @@ class ItemController extends Controller
 {
     public function index()
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $itens = Item::all();
         return view('itens.index', ['itens' => $itens]);
@@ -19,7 +19,7 @@ class ItemController extends Controller
 
     public function create()
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         return view('itens.create');
     }
@@ -37,7 +37,7 @@ class ItemController extends Controller
 
     public function show(Item $item)
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $item->load('fotos');
         return view('itens.show', ['item' => $item]);
@@ -45,7 +45,7 @@ class ItemController extends Controller
 
     public function edit(Item $item)
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $item->load('fotos');
         return view('itens.edit', ['item' => $item]);
@@ -53,7 +53,7 @@ class ItemController extends Controller
 
     public function update(ItemRequest $request, Item $item, SalvarFotosItem $salvarFotos)
     {
-        Gate::authorize('admin');
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $item->fill($request->validated());
         $item->save();

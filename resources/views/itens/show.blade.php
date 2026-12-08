@@ -30,7 +30,7 @@
                         data-index="{{ $loop->index }}"
                         style="cursor: pointer;"
                         alt="Foto">
-                    @can('admin')
+                    @canany(['admin', 'portaria'])
                     <form action="/fotos/{{ $foto->id }}" method="POST">
                         @csrf
                         @method('DELETE')
@@ -39,7 +39,7 @@
                                 onclick="return confirm('Remover foto?')"
                                 title="Remover">✕</button>
                     </form>
-                    @endcan
+                    @endcanany
                 </div>
                 @endforeach
             </div>
@@ -47,10 +47,12 @@
         @endif
 
         <div class="mt-3 d-flex">
-            @can('admin')
+            @canany(['admin', 'portaria'])
             <a href="/itens/{{ $item->id }}/edit" class="btn btn-warning mr-2">
                 <i class="fas fa-edit"></i> Editar
             </a>
+            @endcanany
+            @can('admin')
             <form action="/itens/{{ $item->id }}" method="POST">
                 @csrf
                 @method('DELETE')
