@@ -19,8 +19,8 @@ return new class extends Migration
             $table->string('nome')->nullable();
             $table->string('tipo_documento')->nullable();
             $table->string('documento')->nullable();
-            $table->string('patrimonio')->nullable();
-            $table->string('numero_serie')->nullable();
+            /* $table->string('patrimonio')->nullable(); */
+            /* $table->string('numero_serie')->nullable(); */
             $table->text('observacao')->nullable();
             $table->timestamps();
         });

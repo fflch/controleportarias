@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Uspdev\Replicado\Bempatrimoniado;
-use Uspdev\Replicado\DB;
 use Uspdev\Replicado\Pessoa;
 use Uspdev\Replicado\Replicado;
 use Uspdev\Replicado\Estrutura;
@@ -133,6 +132,8 @@ class ReplicadoController extends Controller
 
         return [
             'numpat' => $numpat,
+            // marca + modelo, para identificar o bem na lista de equipamentos
+            'descricao' => trim(($bem['epfmarpat'] ?? '') . ' ' . ($bem['modpat'] ?? '')) ?: null,
             'detalhes' => $detalhes + ($serie !== '' ? ['Série' => $serie] : []),
             'numero_serie' => $serie !== '' ? $serie : null, // null quando o bem não tem série
         ];

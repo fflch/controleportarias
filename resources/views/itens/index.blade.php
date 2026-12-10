@@ -23,7 +23,7 @@
                         <th>Destino</th>
                         <th>NºUSP</th>
                         <th>Nome</th>
-                        <th>Patrimônio</th>
+                        <th>Equipamentos</th>
                         <th width="200px">Ações</th>
                     </tr>
                 </thead>
@@ -34,7 +34,13 @@
                         <td>{{ $item->destino }}</td>
                         <td>{{ $item->codpes }}</td>
                         <td>{{ $item->nome }}</td>
-                        <td>{{ $item->patrimonio }}</td>
+                        {{-- primeiro patrimônio (ou descrição) e quantos equipamentos a mais --}}
+                        <td>
+                            {{ $item->resumo_equipamentos }}
+                            @if($item->equipamentos->count() > 1)
+                                <span class="badge badge-secondary" title="{{ $item->equipamentos->count() }} equipamentos">+{{ $item->equipamentos->count() - 1 }}</span>
+                            @endif
+                        </td>
                         <td class="d-flex">
                             <a href="/itens/{{ $item->id }}" class="btn btn-sm btn-info mr-1">Ver</a>
                             @canany(['admin', 'portaria'])

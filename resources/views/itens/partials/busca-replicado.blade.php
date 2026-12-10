@@ -1,5 +1,6 @@
 {{-- Consultas ao replicado: janela "Buscar pessoa" (itens/partials/modal-busca-pessoa), por NºUSP ou nome,
-     que preenche NºUSP e nome; e botão Buscar do Patrimônio (preenche a série) --}}
+     que preenche NºUSP e nome; e lista de equipamentos (itens/partials/campo-equipamentos), em que
+     o botão Buscar consulta o patrimônio e o acrescenta à lista --}}
 {{-- Usado em itens/create e itens/edit via @include dentro de @section('javascripts_bottom') --}}
 {{-- Depende do jQuery carregado pelo laravel-usp-theme --}}
 <script>
@@ -117,50 +118,12 @@ $(function () {
     });
     $modal.on('shown.bs.modal', function () { $termo.trigger('focus'); });
 
-    // ---------- Patrimônio (botão Buscar) ----------
+    // ---------- Equipamentos (lista) ----------
     const $patrimonio = $('#patrimonio');
-    const $serie = $('#numero_serie');
     const $buscar = $('#buscar');
+    const $tabela = $('#lista-equipamentos');
+    const $corpo = $tabela.find('tbody');
     const statusBem = criarIndicador($patrimonio, 'status-patrimonio');
-
-    const resumoBem = bem =>
-        Object.entries(bem.detalhes).map(([k, v]) => k + ': ' + v).join(' | ')
-        || 'patrimônio ' + bem.numpat + ' encontrado';
-
-    function buscarPatrimonio() {
-        $serie.val(''); // série do bem anterior não vale para a nova busca
-        const digitos = soDigitos($patrimonio.val());
-        if (digitos === '') {
-            statusBem.aviso('informe o patrimônio');
-            return;
-        }
-        $buscar.prop('disabled', true);
-        statusBem.carregando('consultando patrimônio…');
-        buscar('/replicado/patrimonios', digitos)
-            .done(function (bens) {
-                const bem = bens[0]; // busca exata: no máximo um bem
-                if (!bem) {
-                    statusBem.aviso('patrimônio não encontrado');
-                    return;
-                }
-                if (bem.numero_serie) {
-                    $serie.val(bem.numero_serie);
-                }
-                statusBem.sucesso(resumoBem(bem));
-            })
-            .fail(function () { statusBem.erro(); })
-            .always(function () { $buscar.prop('disabled', false); });
-    }
-
-    $buscar.on('click', buscarPatrimonio);
-
-    // Enter no campo patrimônio busca em vez de enviar o formulário
-    $patrimonio.on('keydown', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            buscarPatrimonio();
-        }
-    });
 
     // máscara 000.000000: só dígitos, ponto após os 3 primeiros e no máximo mais 6
     const mascaraPatrimonio = v => {
@@ -168,17 +131,150 @@ $(function () {
         return d.length > 3 ? d.slice(0, 3) + '.' + d.slice(3) : d;
     };
 
-    function aplicarMascara() {
-        const formatado = mascaraPatrimonio($patrimonio.val());
-        if ($patrimonio.val() !== formatado) $patrimonio.val(formatado);
+    // estado da lista: vem do banco (edit) ou de old() quando a validação falha;
+    // jQuery já converte o JSON do atributo data-equipamentos
+    let equipamentos = ($tabela.data('equipamentos') || []).map(e => ({
+        patrimonio: soDigitos(String(e.patrimonio || '')),
+        numero_serie: e.numero_serie || '',
+        descricao: e.descricao || '',
+    }));
+
+    // campo editável de uma linha; o name usa a posição na lista (equipamentos[0][...])
+    function campoLinha(i, campo, attrs = {}) {
+        return $('<input>', $.extend({
+            type: 'text',
+            class: 'form-control form-control-sm',
+            name: 'equipamentos[' + i + '][' + campo + ']',
+            maxlength: 255,
+            'data-index': i,
+            'data-campo': campo,
+        }, attrs)).val(equipamentos[i][campo]);
     }
 
+    // redesenha a tabela inteira (mantém os names numerados em sequência após remoções)
+    function desenharLista() {
+        $corpo.empty();
+        equipamentos.forEach(function (e, i) {
+            const $tdPatrimonio = $('<td>', { class: 'align-middle' }).append(
+                $('<input>', { type: 'hidden', name: 'equipamentos[' + i + '][patrimonio]' }).val(e.patrimonio),
+                e.patrimonio
+                    ? document.createTextNode(mascaraPatrimonio(e.patrimonio))
+                    : $('<span>', { class: 'text-muted', text: 'sem patrimônio' })
+            );
+            const $remover = $('<button>', {
+                type: 'button',
+                class: 'btn btn-sm btn-outline-danger remover-equipamento',
+                title: 'Remover da lista',
+                'data-index': i,
+            }).append($('<i>', { class: 'fas fa-times' }));
+
+            $corpo.append($('<tr>').append(
+                $tdPatrimonio,
+                $('<td>').append(campoLinha(i, 'numero_serie')),
+                // sem patrimônio a descrição é o que identifica o bem: obrigatória
+                $('<td>').append(campoLinha(i, 'descricao', e.patrimonio ? {} : {
+                    required: true,
+                    placeholder: 'descreva o equipamento',
+                })),
+                $('<td>', { class: 'align-middle text-center' }).append($remover)
+            ));
+        });
+
+        $('#total-equipamentos').text(equipamentos.length);
+        $('#lista-equipamentos-vazia').toggle(equipamentos.length === 0);
+        $tabela.toggle(equipamentos.length > 0);
+    }
+
+    // o que é digitado nas linhas vai para o estado (para sobreviver a remoções)
+    $corpo.on('input', 'input[data-campo]', function () {
+        equipamentos[$(this).data('index')][$(this).data('campo')] = $(this).val();
+    });
+
+    $corpo.on('click', '.remover-equipamento', function () {
+        equipamentos.splice($(this).data('index'), 1);
+        desenharLista();
+    });
+
+    $('#adicionar-sem-patrimonio').on('click', function () {
+        equipamentos.push({ patrimonio: '', numero_serie: '', descricao: '' });
+        desenharLista();
+        $corpo.find('input[data-campo="descricao"]').last().trigger('focus');
+    });
+
+    const jaNaLista = numpat => equipamentos.some(e => e.patrimonio === numpat);
+
+    const resumoBem = bem =>
+        Object.entries(bem.detalhes).map(([k, v]) => k + ': ' + v).join(' | ')
+        || 'patrimônio ' + mascaraPatrimonio(bem.numpat);
+
+    let buscando = false; // evita duas consultas ao mesmo tempo (ex.: Enter repetido do leitor)
+
+    function buscarPatrimonio() {
+        if (buscando) return;
+        const digitos = soDigitos($patrimonio.val());
+        if (digitos === '') {
+            statusBem.aviso('informe o patrimônio');
+            return;
+        }
+        if (jaNaLista(digitos)) {
+            statusBem.aviso('patrimônio ' + mascaraPatrimonio(digitos) + ' já está na lista');
+            return;
+        }
+        buscando = true;
+        $buscar.prop('disabled', true);
+        statusBem.carregando('consultando patrimônio…');
+        buscar('/replicado/patrimonios', digitos)
+            .done(function (bens) {
+                const bem = bens[0]; // busca exata: no máximo um bem
+                if (!bem) {
+                    statusBem.aviso('patrimônio ' + mascaraPatrimonio(digitos) + ' não encontrado');
+                    return;
+                }
+                if (!jaNaLista(bem.numpat)) {
+                    equipamentos.push({
+                        patrimonio: bem.numpat,
+                        numero_serie: bem.numero_serie || '',
+                        descricao: bem.descricao || '',
+                    });
+                    desenharLista();
+                }
+                statusBem.sucesso('adicionado — ' + resumoBem(bem));
+                // pronto para o próximo (digitação ou leitor de código de barras)
+                $patrimonio.val('').trigger('focus');
+            })
+            .fail(function () { statusBem.erro(); })
+            .always(function () {
+                buscando = false;
+                $buscar.prop('disabled', false);
+            });
+    }
+
+    $buscar.on('click', buscarPatrimonio);
+
+    // Enter no campo patrimônio busca e adiciona em vez de enviar o formulário
+    $patrimonio.on('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            buscarPatrimonio();
+        }
+    });
+
     $patrimonio.attr({ maxlength: 10, inputmode: 'numeric', placeholder: '000.000000' });
-    aplicarMascara(); // valor vindo do banco (só dígitos) ou de old()
 
     $patrimonio.on('input', function () {
-        aplicarMascara();
-        statusBem.limpar(); // resultado exibido deixa de valer quando o número é alterado
+        const formatado = mascaraPatrimonio($patrimonio.val());
+        if ($patrimonio.val() !== formatado) $patrimonio.val(formatado);
     });
+
+    // patrimônio digitado mas não adicionado seria perdido ao salvar: avisa em vez de enviar
+    $patrimonio.closest('form').on('submit', function (e) {
+        if (soDigitos($patrimonio.val()) !== '') {
+            e.preventDefault();
+            statusBem.aviso('clique em "Buscar e adicionar" para incluir este patrimônio, ou apague o campo');
+            $patrimonio.trigger('focus');
+        }
+    });
+
+    desenharLista();
 });
 </script>

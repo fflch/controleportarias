@@ -30,6 +30,19 @@ class ItemRequest extends FormRequest
             $this->merge(['tipo_documento' => null]);
         }
 
+        // equipamentos: patrimônio só com dígitos (para comparar repetidos) e
+        // linhas totalmente vazias descartadas
+        $this->merge(['equipamentos' => collect($this->input('equipamentos', []))
+            ->filter(fn ($e) => is_array($e))
+            ->map(fn ($e) => [
+                'patrimonio' => preg_replace('/\D/', '', (string) ($e['patrimonio'] ?? '')) ?: null,
+                'numero_serie' => trim((string) ($e['numero_serie'] ?? '')) ?: null,
+                'descricao' => trim((string) ($e['descricao'] ?? '')) ?: null,
+            ])
+            ->filter(fn ($e) => array_filter($e))
+            ->values()
+            ->all()]);
+
         // O NºUSP é somente leitura na tela, mas o bloqueio é só no navegador:
         // confere no replicado e usa o nome de lá, para que NºUSP e nome sempre
         // correspondam à mesma pessoa
@@ -81,13 +94,15 @@ class ItemRequest extends FormRequest
             'nome'           => 'required_without:codpes',
             'documento'      => 'required_without:codpes|nullable|string|max:50',
             'tipo_documento' => ['nullable', 'required_with:documento', Rule::in(Item::TIPOS_DOCUMENTO)],
-            'patrimonio'     => ['nullable', function ($attribute, $value, $fail) {
+            'equipamentos'   => 'required|array|min:1',
+            'equipamentos.*.patrimonio' => ['nullable', 'distinct', function ($attribute, $value, $fail) {
                 if (! $this->patrimonioExiste($value)) {
-                    $fail('Patrimônio não encontrado na base USP.');
+                    $fail('Patrimônio ' . substr($value, 0, 3) . '.' . substr($value, 3) . ' não encontrado na base USP.');
                 }
             }],
-            'numero_serie'   => 'nullable',
-            'observacao'     => 'required_without:patrimonio',
+            'equipamentos.*.numero_serie' => 'nullable|string|max:255',
+            'equipamentos.*.descricao' => 'nullable|string|max:255|required_without:equipamentos.*.patrimonio',
+            'observacao'     => 'nullable',
             'fotos'          => 'nullable|array|max:10',
             'fotos.*'        => 'nullable|string|starts_with:data:image/jpeg;base64,,data:image/png;base64,|max:2800000',
         ];
@@ -103,7 +118,12 @@ class ItemRequest extends FormRequest
             'documento.required_without' => 'O documento é obrigatório quando não há NºUSP.',
             'tipo_documento.required_with' => 'Informe o tipo do documento.',
             'tipo_documento.in' => 'Tipo de documento inválido.',
-            'observacao.required_without' => 'A observação é obrigatória quando não há número de patrimônio.',
+            'equipamentos.required' => 'Adicione pelo menos um equipamento.',
+            'equipamentos.min' => 'Adicione pelo menos um equipamento.',
+            'equipamentos.*.patrimonio.distinct' => 'Há patrimônio repetido na lista de equipamentos.',
+            'equipamentos.*.descricao.required_without' => 'Informe a descrição do equipamento sem patrimônio.',
+            'equipamentos.*.descricao.max' => 'A descrição do equipamento deve ter no máximo 255 caracteres.',
+            'equipamentos.*.numero_serie.max' => 'O número de série deve ter no máximo 255 caracteres.',
             'fotos.max' => 'Você pode enviar no máximo 10 fotos por vez.',
             'fotos.*.starts_with' => 'Uma das fotos enviadas não está em um formato válido. (formatos aceitos jpeg e png)',
             'fotos.*.max' => 'Uma das fotos enviadas excede o tamanho máximo permitido (2MB).',

@@ -68,26 +68,9 @@
                         </div>
                     </div>
                     <div class="card mb-3">
-                        <div class="card-header font-weight-bold"><i class="fas fa-laptop mr-1"></i> Equipamento</div>
+                        <div class="card-header font-weight-bold"><i class="fas fa-laptop mr-1"></i> Equipamentos</div>
                         <div class="card-body pb-0">
-                            <div class="mb-3">
-                                <label class="form-label">Patrimônio</label>
-                                <div class="form-row">
-                                    <div class="col-md-4">
-                                        <input type="text" class="form-control" name="patrimonio" id="patrimonio"
-                                            autocomplete="off" value="{{ old('patrimonio', $item->patrimonio) }}">
-                                    </div>
-                                    <div class="col-auto">
-                                        <button type="button" class="btn btn-outline-primary" name="buscar" id="buscar">
-                                            <i class="fas fa-search"></i> Buscar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Número de Série</label>
-                                <input type="text" class="form-control" name="numero_serie" id="numero_serie" value="{{ old('numero_serie', $item->numero_serie) }}">
-                            </div>
+                            @include('itens.partials.campo-equipamentos', ['equipamentos' => old('equipamentos', $item->equipamentos->map->only(['patrimonio', 'numero_serie', 'descricao'])->all())])
                             <div class="mb-3">
                                 <label class="form-label">Observação</label>
                                 <textarea class="form-control" name="observacao" id="observacao" rows="3">{{ old('observacao', $item->observacao) }}</textarea>

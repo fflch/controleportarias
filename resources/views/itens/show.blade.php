@@ -14,8 +14,27 @@
         <p><strong>Nome:</strong> {{ $item->nome }}</p>
         <p><strong>Tipo do Documento:</strong> {{ $item->tipo_documento }}</p>
         <p><strong>Documento:</strong> {{ $item->documento }}</p>
-        <p><strong>Patrimônio:</strong> {{ $item->patrimonio }}</p>
-        <p><strong>Número de Série:</strong> {{ $item->numero_serie }}</p>
+        <p class="mb-1"><strong>Equipamentos ({{ $item->equipamentos->count() }}):</strong></p>
+        <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Patrimônio</th>
+                        <th>Número de Série</th>
+                        <th>Descrição</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($item->equipamentos as $equipamento)
+                    <tr>
+                        <td>{{ $equipamento->patrimonio_formatado ?? 'sem patrimônio' }}</td>
+                        <td>{{ $equipamento->numero_serie }}</td>
+                        <td>{{ $equipamento->descricao }}</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
         <p><strong>Observação:</strong> {{ $item->observacao }}</p>
 
         {{-- Fotos existentes --}}

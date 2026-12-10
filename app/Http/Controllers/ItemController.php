@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\SalvarFotosItem;
 use App\Http\Requests\ItemRequest;
 use App\Models\Item;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class ItemController extends Controller
@@ -13,7 +14,7 @@ class ItemController extends Controller
     {
         abort_unless(Gate::any(['admin', 'portaria']), 403);
 
-        $itens = Item::all();
+        $itens = Item::with('equipamentos')->get();
         return view('itens.index', ['itens' => $itens]);
     }
 
@@ -26,9 +27,17 @@ class ItemController extends Controller
 
     public function store(ItemRequest $request, SalvarFotosItem $salvarFotos)
     {
-        $item = new Item;
-        $item->fill($request->validated());
-        $item->save();
+        abort_unless(Gate::any(['admin', 'portaria']), 403);
+
+        $item = DB::transaction(function () use ($request) {
+            $item = new Item;
+            $item->fill($request->safe()->except(['equipamentos', 'fotos']));
+            $item->save();
+
+            $item->equipamentos()->createMany($request->validated('equipamentos'));
+
+            return $item;
+        });
 
         $salvarFotos->handle($item, $request->input('fotos', []));
 
@@ -39,7 +48,7 @@ class ItemController extends Controller
     {
         abort_unless(Gate::any(['admin', 'portaria']), 403);
 
-        $item->load('fotos');
+        $item->load(['fotos', 'equipamentos']);
         return view('itens.show', ['item' => $item]);
     }
 
@@ -47,7 +56,7 @@ class ItemController extends Controller
     {
         abort_unless(Gate::any(['admin', 'portaria']), 403);
 
-        $item->load('fotos');
+        $item->load(['fotos', 'equipamentos']);
         return view('itens.edit', ['item' => $item]);
     }
 
@@ -55,8 +64,14 @@ class ItemController extends Controller
     {
         abort_unless(Gate::any(['admin', 'portaria']), 403);
 
-        $item->fill($request->validated());
-        $item->save();
+        DB::transaction(function () use ($request, $item) {
+            $item->fill($request->safe()->except(['equipamentos', 'fotos']));
+            $item->save();
+
+            // a lista enviada substitui a anterior
+            $item->equipamentos()->delete();
+            $item->equipamentos()->createMany($request->validated('equipamentos'));
+        });
 
         $salvarFotos->handle($item, $request->input('fotos', []));
 
