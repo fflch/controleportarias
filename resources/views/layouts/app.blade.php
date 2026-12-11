@@ -64,6 +64,15 @@
 @section('javascripts_bottom')
   @parent
   <script>
-    // Seu código .js
+    // Troca de prédio (menu do topo): as opções são links, mas a troca é feita
+    // por POST com o token CSRF
+    $(document).on('click', 'a.dropdown-item[href*="meu-predio/"]', function (e) {
+      e.preventDefault();
+      $('<form method="POST">')
+        .attr('action', this.href)
+        .append($('<input type="hidden" name="_token">').val('{{ csrf_token() }}'))
+        .appendTo('body')
+        .submit();
+    });
   </script>
 @endsection

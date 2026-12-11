@@ -8,7 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 // Bem levado num registro (item): com patrimônio USP ou só série/descrição
 class Equipamento extends Model
 {
-    protected $fillable = ['patrimonio', 'numero_serie', 'descricao'];
+    protected $fillable = ['patrimonio', 'numero_serie', 'descricao', 'recebido'];
+
+    protected function casts(): array
+    {
+        return ['recebido' => 'boolean'];
+    }
 
     protected function patrimonio(): Attribute
     {

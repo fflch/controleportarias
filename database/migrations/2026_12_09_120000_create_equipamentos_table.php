@@ -4,8 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-// Um registro (item) passa a ter vários equipamentos: patrimônio e série saem de
-// `items` e vão para `equipamentos`, uma linha por bem.
+// Equipamentos de um registro (item), uma linha por bem.
 return new class extends Migration
 {
     public function up(): void
@@ -16,6 +15,8 @@ return new class extends Migration
             $table->string('patrimonio')->nullable(); // só dígitos; vazio para bem sem plaqueta
             $table->string('numero_serie')->nullable();
             $table->string('descricao')->nullable(); // marca/modelo do replicado ou texto digitado
+            // conferência na chegada: null = não conferido, true = chegou, false = não chegou
+            $table->boolean('recebido')->nullable();
             $table->timestamps();
         });
     }

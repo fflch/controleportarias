@@ -11,6 +11,7 @@ class FotoController extends Controller
     public function destroy(Foto $foto)
     {
         abort_unless(Gate::any(['admin', 'portaria']), 403);
+        abort_if($foto->item && ! $foto->item->podeSerEditadoPor(auth()->user()), 403);
 
         $foto->delete();
 

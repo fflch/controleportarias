@@ -2,15 +2,22 @@
 @section('content')
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
-        <h3>Registro</h3>
+        <h3>
+            Registro nº {{ $item->id }}
+            <span class="badge badge-{{ \App\Models\Item::STATUS[$item->status][1] }}">{{ \App\Models\Item::STATUS[$item->status][0] }}</span>
+            @if($item->com_divergencia)
+                <span class="badge badge-danger">Com divergência</span>
+            @endif
+        </h3>
         <a href="/itens" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Voltar
         </a>
     </div>
     <div class="card-body">
-        <p><strong>Origem:</strong> {{ $item->origem }}</p>
-        <p><strong>Destino:</strong> {{ $item->destino }}</p>
-        @foreach(\App\Models\Item::PESSOAS as $p => $titulo)
+        <p><strong>Tipo:</strong> {{ $item->tipo === 'entrada' ? 'Entrada externa' : 'Saída' }}</p>
+        <p><strong>Origem:</strong> {{ $item->origem_completa }}</p>
+        <p><strong>Destino:</strong> {{ $item->destino_completo }}</p>
+        @foreach($item->titulos_pessoas as $p => $titulo)
         <div class="border rounded p-2 mb-3">
             <h6 class="font-weight-bold"><i class="fas fa-user mr-1"></i> Pessoa - {{ $titulo }}:</h6>
             <p class="mb-1"><strong>NºUSP:</strong> {{ $item->{"{$p}_codpes"} }}</p>
@@ -27,6 +34,9 @@
                         <th>Patrimônio</th>
                         <th>Número de Série</th>
                         <th>Descrição</th>
+                        @if($item->status === 'recebido' && $item->tipo === 'saida')
+                            <th>Chegou?</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -35,6 +45,15 @@
                         <td>{{ $equipamento->patrimonio_formatado ?? 'sem patrimônio' }}</td>
                         <td>{{ $equipamento->numero_serie }}</td>
                         <td>{{ $equipamento->descricao }}</td>
+                        @if($item->status === 'recebido' && $item->tipo === 'saida')
+                            <td>
+                                @if($equipamento->recebido === false)
+                                    <span class="badge badge-danger">Não chegou</span>
+                                @elseif($equipamento->recebido)
+                                    <span class="badge badge-success">Sim</span>
+                                @endif
+                            </td>
+                        @endif
                     </tr>
                     @endforeach
                 </tbody>
@@ -48,7 +67,14 @@
                 <br>Última edição por {{ $item->editadoPor?->name ?? 'usuário removido' }}
                 em {{ $item->updated_at?->format('d/m/Y H:i') }}
             @endif
+            @if($item->tipo === 'saida' && $item->status === 'recebido')
+                <br>Recebido em {{ $item->destinoPredio?->nome }} por {{ $item->recebidoPor?->name ?? 'usuário removido' }}
+                em {{ $item->recebido_em?->format('d/m/Y H:i') }}
+            @endif
         </p>
+        @if($item->observacao_recebimento)
+            <p class="mt-2"><strong>Observação do recebimento:</strong> {{ $item->observacao_recebimento }}</p>
+        @endif
 
         {{-- Fotos existentes --}}
         @if($item->fotos->isNotEmpty())
@@ -62,7 +88,7 @@
                         data-index="{{ $loop->index }}"
                         style="cursor: pointer;"
                         alt="Foto">
-                    @canany(['admin', 'portaria'])
+                    @if($item->podeSerEditadoPor(auth()->user()))
                     <form action="/fotos/{{ $foto->id }}" method="POST">
                         @csrf
                         @method('DELETE')
@@ -71,7 +97,7 @@
                                 onclick="return confirm('Remover foto?')"
                                 title="Remover">✕</button>
                     </form>
-                    @endcanany
+                    @endif
                 </div>
                 @endforeach
             </div>
@@ -79,11 +105,16 @@
         @endif
 
         <div class="mt-3 d-flex">
-            @canany(['admin', 'portaria'])
+            @if($item->podeSerRecebidoPor(auth()->user()))
+            <a href="/itens/{{ $item->id }}/receber" class="btn btn-success mr-2">
+                <i class="fas fa-check"></i> Confirmar recebimento
+            </a>
+            @endif
+            @if($item->podeSerEditadoPor(auth()->user()))
             <a href="/itens/{{ $item->id }}/edit" class="btn btn-warning mr-2">
                 <i class="fas fa-edit"></i> Editar
             </a>
-            @endcanany
+            @endif
             @can('admin')
             <form action="/itens/{{ $item->id }}" method="POST">
                 @csrf

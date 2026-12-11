@@ -25,7 +25,7 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
-    // Impede apagar quem cadastrou ou editou registros (o banco também impede, por
+    // Impede apagar quem cadastrou, editou ou recebeu registros (o banco também impede, por
     // restrictOnDelete em items). Fica em booting(), e não em booted(), para rodar
     // antes dos hooks 'deleting' do spatie/permission (HasRoles/HasPermissions), que
     // tiram papéis e permissões do usuário antes do DELETE: se a verificação viesse
@@ -36,14 +36,21 @@ class User extends Authenticatable
         static::deleting(function (User $user) {
             $total = Item::where('user_id', $user->id)
                 ->orWhere('updated_by', $user->id)
+                ->orWhere('recebido_por', $user->id)
                 ->count();
 
             if ($total > 0) {
                 throw ValidationException::withMessages([
-                    'user' => "{$user->name} cadastrou ou editou {$total} registro(s) e não pode ser removido.",
+                    'user' => "{$user->name} cadastrou, editou ou recebeu {$total} registro(s) e não pode ser removido.",
                 ]);
             }
         });
+    }
+
+    // prédio em que o funcionário está atuando (escolhido no topo da tela)
+    public function predio()
+    {
+        return $this->belongsTo(Predio::class);
     }
 
     // registros (itens) cadastrados pelo usuário

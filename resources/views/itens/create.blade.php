@@ -4,7 +4,7 @@
     <div class="col-12 col-lg-8 col-xl-6">
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
-                <h3>Novo Registro</h3>
+                <h3>{{ $tipo === 'entrada' ? 'Registrar entrada externa' : 'Registrar saída' }}</h3>
                 <a href="/itens" class="btn btn-secondary">
                     <i class="fas fa-arrow-left"></i> Voltar
                 </a>
@@ -12,13 +12,7 @@
             <div class="card-body">
                 <form method="POST" action="/itens">
                     @csrf
-                    <div class="card mb-3">
-                        <div class="card-header font-weight-bold"><i class="fas fa-map-marker-alt mr-1"></i> Local</div>
-                        <div class="card-body pb-0">
-                            @include('itens.partials.campo-setor', ['campo' => 'origem', 'label' => 'Origem', 'valor' => old('origem')])
-                            @include('itens.partials.campo-setor', ['campo' => 'destino', 'label' => 'Destino', 'valor' => old('destino')])
-                        </div>
-                    </div>
+                    @include('itens.partials.card-local', ['item' => null])
                     @foreach(array_keys(\App\Models\Item::PESSOAS) as $prefixo)
                         @include('itens.partials.card-pessoa', ['prefixo' => $prefixo, 'item' => null])
                     @endforeach

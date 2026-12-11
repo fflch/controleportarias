@@ -6,12 +6,24 @@ $menu = [
         'url' => '/itens',
     ],
     [
-        'text' => '<i class="fas fa-plus-circle"></i> Novo Registro',
-        'url' => '/itens/create',
+        'text' => '<i class="fas fa-sign-out-alt"></i> Registrar saída',
+        'url' => '/itens/create?tipo=saida',
+    ],
+    [
+        'text' => '<i class="fas fa-sign-in-alt"></i> Entrada externa',
+        'url' => '/itens/create?tipo=entrada',
+    ],
+    [
+        'text' => '<i class="fas fa-truck-loading"></i> A receber',
+        'url' => '/receber',
     ],
 ];
 
 $right_menu = [
+    [
+        // prédio em que o funcionário está (AppServiceProvider)
+        'key' => 'predio',
+    ],
     [
         // menu utilizado para views da biblioteca senhaunica-socialite.
         'key' => 'senhaunica-socialite',
@@ -19,13 +31,13 @@ $right_menu = [
     [
         'key' => 'laravel-tools',
     ],
-    [
-        'text' => '<i class="fas fa-cog"></i>',
-        'title' => 'Configurações',
-        'target' => '_blank',
-        'url' => config('app.url') . '/item1',
-        'align' => 'right',
-    ],
+    /* [ */
+    /*     'text' => '<i class="fas fa-cog"></i>', */
+    /*     'title' => 'Configurações', */
+    /*     'target' => '_blank', */
+    /*     'url' => config('app.url') . '/item1', */
+    /*     'align' => 'right', */
+    /* ], */
 ];
 
 return [

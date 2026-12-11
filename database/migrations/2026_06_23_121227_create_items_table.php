@@ -13,8 +13,13 @@ return new class extends Migration
     {
         Schema::create('items', function (Blueprint $table) {
             $table->id();
+            // prédio + setor/sala; prédio vazio = local externo (só o texto)
+            $table->foreignId('origem_predio_id')->nullable()->constrained('predios')->restrictOnDelete();
             $table->string('origem');
+            $table->foreignId('destino_predio_id')->nullable()->constrained('predios')->restrictOnDelete();
             $table->string('destino');
+            // em_transito (saída para outro prédio) | recebido | concluido (saída externa)
+            $table->string('status')->index();
             // pessoa que autorizou a saída
             $table->unsignedInteger('autorizador_codpes')->nullable();
             $table->string('autorizador_nome')->nullable();
@@ -30,6 +35,10 @@ return new class extends Migration
             // o banco impede apagar um usuário que aparece em qualquer uma das duas colunas
             $table->foreignId('user_id')->constrained()->restrictOnDelete();
             $table->foreignId('updated_by')->nullable()->constrained('users')->restrictOnDelete();
+            // recebimento no prédio de destino (na entrada externa, quem registrou)
+            $table->foreignId('recebido_por')->nullable()->constrained('users')->restrictOnDelete();
+            $table->timestamp('recebido_em')->nullable();
+            $table->text('observacao_recebimento')->nullable();
             $table->timestamps();
         });
     }

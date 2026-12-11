@@ -13,13 +13,7 @@
                 <form method="POST" action="/itens/{{ $item->id }}">
                     @csrf
                     @method('PATCH')
-                    <div class="card mb-3">
-                        <div class="card-header font-weight-bold"><i class="fas fa-map-marker-alt mr-1"></i> Local</div>
-                        <div class="card-body pb-0">
-                            @include('itens.partials.campo-setor', ['campo' => 'origem', 'label' => 'Origem', 'valor' => old('origem', $item->origem)])
-                            @include('itens.partials.campo-setor', ['campo' => 'destino', 'label' => 'Destino', 'valor' => old('destino', $item->destino)])
-                        </div>
-                    </div>
+                    @include('itens.partials.card-local', ['item' => $item])
                     @foreach(array_keys(\App\Models\Item::PESSOAS) as $prefixo)
                         @include('itens.partials.card-pessoa', ['prefixo' => $prefixo, 'item' => $item])
                     @endforeach

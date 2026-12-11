@@ -1,8 +1,8 @@
 {{-- Card de uma das pessoas do registro (Item::PESSOAS): NºUSP pela janela "Buscar pessoa"
      ou nome + documento para quem não tem NºUSP. Usado duas vezes em itens/create e itens/edit.
-     Parâmetros: $prefixo (autorizador|portador), $item (null no create). --}}
+     Parâmetros: $prefixo (autorizador|portador), $tipo (saida|entrada), $item (null no create). --}}
 @php
-    $titulo = \App\Models\Item::PESSOAS[$prefixo];
+    $titulo = \App\Models\Item::titulosPessoas($tipo)[$prefixo];
     // valor do campo: old() quando volta da validação, senão o salvo no item (edit)
     $valor = fn (string $campo) => old("{$prefixo}_{$campo}", $item?->{"{$prefixo}_{$campo}"});
 @endphp
@@ -42,8 +42,8 @@
                 <div class="col-md-4">
                     <select class="form-control" name="{{ $prefixo }}_tipo_documento" id="{{ $prefixo }}_tipo_documento">
                         <option value="">Selecione...</option>
-                        @foreach(\App\Models\Item::TIPOS_DOCUMENTO as $tipo)
-                            <option value="{{ $tipo }}" @selected($valor('tipo_documento') === $tipo)>{{ $tipo }}</option>
+                        @foreach(\App\Models\Item::TIPOS_DOCUMENTO as $tipoDocumento)
+                            <option value="{{ $tipoDocumento }}" @selected($valor('tipo_documento') === $tipoDocumento)>{{ $tipoDocumento }}</option>
                         @endforeach
                     </select>
                 </div>

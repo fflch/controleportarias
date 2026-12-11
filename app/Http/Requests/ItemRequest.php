@@ -24,8 +24,34 @@ class ItemRequest extends FormRequest
         return Gate::any(['admin', 'portaria']);
     }
 
+    // prédio onde o registro é feito: no cadastro, o prédio escolhido pelo
+    // funcionário; na edição, o do próprio registro (não muda)
+    private ?int $predioRegistro = null;
+
     protected function prepareForValidation(): void
     {
+        $item = $this->route('item');
+        $tipo = $item ? $item->tipo : $this->input('tipo');
+        $this->predioRegistro = $item ? $item->predio_registro_id : $this->user()->predio_id;
+
+        // O prédio do registro é sempre forçado aqui (não vem do formulário):
+        // saída sai do prédio do registro; entrada externa chega nele
+        if ($tipo === 'entrada') {
+            $this->merge([
+                'tipo' => 'entrada',
+                'origem_predio_id' => null,
+                'destino_predio_id' => $this->predioRegistro,
+                'destino_tipo' => 'interno',
+            ]);
+        } else {
+            $this->merge([
+                'tipo' => $tipo,
+                'origem_predio_id' => $this->predioRegistro,
+            ]);
+            if ($this->input('destino_tipo') !== 'interno') {
+                $this->merge(['destino_predio_id' => null]);
+            }
+        }
 
         // equipamentos: patrimônio só com dígitos (para comparar repetidos) e
         // linhas totalmente vazias descartadas
@@ -99,9 +125,27 @@ class ItemRequest extends FormRequest
     public function rules(): array
     {
         return $this->regrasPessoas() + [
-            'origem'         => 'required',
-            'destino'        => ['required', function ($attribute, $value, $fail) {
-                if ($this->mesmoLocal($this->input('origem'), $value)) {
+            'tipo'           => ['required', 'in:saida,entrada', function ($attribute, $value, $fail) {
+                if (! $this->predioRegistro) {
+                    $fail('Escolha no topo da tela o prédio em que você está antes de registrar.');
+                }
+            }],
+            'destino_tipo'   => 'required|in:interno,externo',
+            'destino_predio_id' => [
+                'nullable', 'required_if:destino_tipo,interno', 'integer', 'exists:predios,id',
+                function ($attribute, $value, $fail) {
+                    if ($this->input('tipo') === 'saida' && (int) $value === $this->predioRegistro) {
+                        $fail('O prédio de destino deve ser diferente do prédio de origem.');
+                    }
+                },
+            ],
+            'origem_predio_id' => 'nullable|integer|exists:predios,id',
+            'origem'         => 'required|string|max:255',
+            'destino'        => ['required', 'string', 'max:255', function ($attribute, $value, $fail) {
+                // entre prédios diferentes o setor pode ter o mesmo nome (o prédio é
+                // comparado em destino_predio_id); com um lado externo, compara o texto
+                $entrePredios = $this->input('origem_predio_id') && $this->input('destino_predio_id');
+                if (! $entrePredios && $this->mesmoLocal($this->input('origem'), $value)) {
                     $fail('O destino deve ser diferente da origem.');
                 }
             }],
@@ -119,11 +163,17 @@ class ItemRequest extends FormRequest
         ];
     }
 
+    // títulos dos cards conforme o tipo do registro, para as mensagens de erro
+    private function titulosPessoas(): array
+    {
+        return Item::titulosPessoas($this->input('tipo'));
+    }
+
     // mesmas regras para cada pessoa: com NºUSP (conferido no replicado) ou com nome + documento
     private function regrasPessoas(): array
     {
         $regras = [];
-        foreach (Item::PESSOAS as $p => $titulo) {
+        foreach ($this->titulosPessoas() as $p => $titulo) {
             $regras["{$p}_codpes"] = ['nullable', 'integer', function ($attribute, $value, $fail) use ($p, $titulo) {
                 if (! isset($this->pessoasReplicado[$p])) {
                     $fail("{$titulo}: NºUSP não encontrado na base USP. Use o botão \"Buscar pessoa\".");
@@ -141,7 +191,7 @@ class ItemRequest extends FormRequest
     private function mensagensPessoas(): array
     {
         $mensagens = [];
-        foreach (Item::PESSOAS as $p => $titulo) {
+        foreach ($this->titulosPessoas() as $p => $titulo) {
             $mensagens += [
                 "{$p}_codpes.integer" => "{$titulo}: o NºUSP deve ser um número inteiro.",
                 "{$p}_nome.required_without" => "{$titulo}: o nome é obrigatório quando não há NºUSP.",
@@ -159,6 +209,10 @@ class ItemRequest extends FormRequest
     public function messages(): array
     {
         return $this->mensagensPessoas() + [
+            'tipo.in' => 'Tipo de registro inválido.',
+            'destino_tipo.required' => 'Informe se o destino é interno (outro prédio) ou externo.',
+            'destino_predio_id.required_if' => 'Escolha o prédio de destino.',
+            'destino_predio_id.exists' => 'Prédio de destino inválido.',
             'origem.required' => 'O campo origem é obrigatório.',
             'destino.required' => 'O campo destino é obrigatório.',
             'equipamentos.required' => 'Adicione pelo menos um equipamento.',

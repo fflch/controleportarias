@@ -5,6 +5,8 @@ use App\Http\Controllers\IndexController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\FotoController;
 use App\Http\Controllers\ReplicadoController;
+use App\Http\Controllers\PredioController;
+use App\Http\Controllers\RecebimentoController;
 
 Route::get('/', [IndexController::class, 'index']);
 
@@ -18,6 +20,19 @@ Route::middleware('auth')->group(function () {
     Route::patch('/itens/{item}', [ItemController::class, 'update']);
     Route::delete('/itens/{item}', [ItemController::class, 'destroy']);
     Route::delete('/fotos/{foto}', [FotoController::class, 'destroy']); // (views:edit e show)
+
+    // chegada no prédio de destino das saídas em trânsito
+    Route::get('/receber', [RecebimentoController::class, 'index']);
+    Route::get('/itens/{item}/receber', [RecebimentoController::class, 'create']);
+    Route::post('/itens/{item}/receber', [RecebimentoController::class, 'store']);
+
+    // prédios (admin) e escolha do prédio pelo funcionário (menu no topo)
+    Route::get('/predios', [PredioController::class, 'index']);
+    Route::post('/predios', [PredioController::class, 'store']);
+    Route::get('/predios/{predio}/edit', [PredioController::class, 'edit']);
+    Route::patch('/predios/{predio}', [PredioController::class, 'update']);
+    Route::delete('/predios/{predio}', [PredioController::class, 'destroy']);
+    Route::post('/meu-predio/{predio}', [PredioController::class, 'escolher']);
 
     // busca no replicado (botões Buscar dos formulários de itens)
     Route::get('/replicado/pessoas', [ReplicadoController::class, 'pessoas']);
