@@ -9,13 +9,24 @@ class Item extends Model
 {
     public const TIPOS_DOCUMENTO = ['CPF', 'RG', 'RNE/CRNM', 'Passaporte', 'CNH'];
 
+    // As duas pessoas do registro: prefixo das colunas/campos => título do card.
+    // Cada uma tem {prefixo}_codpes, _nome, _tipo_documento e _documento.
+    public const PESSOAS = [
+        'autorizador' => 'Saída autorizada por',
+        'portador' => 'Entregue ou Retirado por',
+    ];
+
     protected $fillable = [
         'origem',
         'destino',
-        'codpes',
-        'nome',
-        'tipo_documento',
-        'documento',
+        'autorizador_codpes',
+        'autorizador_nome',
+        'autorizador_tipo_documento',
+        'autorizador_documento',
+        'portador_codpes',
+        'portador_nome',
+        'portador_tipo_documento',
+        'portador_documento',
         'observacao',
     ];
 

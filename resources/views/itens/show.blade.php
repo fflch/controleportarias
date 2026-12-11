@@ -10,10 +10,15 @@
     <div class="card-body">
         <p><strong>Origem:</strong> {{ $item->origem }}</p>
         <p><strong>Destino:</strong> {{ $item->destino }}</p>
-        <p><strong>NºUSP:</strong> {{ $item->codpes }}</p>
-        <p><strong>Nome:</strong> {{ $item->nome }}</p>
-        <p><strong>Tipo do Documento:</strong> {{ $item->tipo_documento }}</p>
-        <p><strong>Documento:</strong> {{ $item->documento }}</p>
+        @foreach(\App\Models\Item::PESSOAS as $p => $titulo)
+        <div class="border rounded p-2 mb-3">
+            <h6 class="font-weight-bold"><i class="fas fa-user mr-1"></i> Pessoa - {{ $titulo }}:</h6>
+            <p class="mb-1"><strong>NºUSP:</strong> {{ $item->{"{$p}_codpes"} }}</p>
+            <p class="mb-1"><strong>Nome:</strong> {{ $item->{"{$p}_nome"} }}</p>
+            <p class="mb-1"><strong>Tipo do Documento:</strong> {{ $item->{"{$p}_tipo_documento"} }}</p>
+            <p class="mb-0"><strong>Documento:</strong> {{ $item->{"{$p}_documento"} }}</p>
+        </div>
+        @endforeach
         <p class="mb-1"><strong>Equipamentos ({{ $item->equipamentos->count() }}):</strong></p>
         <div class="table-responsive mb-3">
             <table class="table table-sm table-bordered mb-0">

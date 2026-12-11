@@ -1,5 +1,5 @@
 {{-- Consultas ao replicado: janela "Buscar pessoa" (itens/partials/modal-busca-pessoa), por NºUSP ou nome,
-     que preenche NºUSP e nome; e lista de equipamentos (itens/partials/campo-equipamentos), em que
+     que preenche NºUSP e nome do card de pessoa (itens/partials/card-pessoa) cujo botão a abriu; e lista de equipamentos (itens/partials/campo-equipamentos), em que
      o botão Buscar consulta o patrimônio e o acrescenta à lista --}}
 {{-- Usado em itens/create e itens/edit via @include dentro de @section('javascripts_bottom') --}}
 {{-- Depende do jQuery carregado pelo laravel-usp-theme --}}
@@ -43,15 +43,16 @@ $(function () {
         return $.ajax({ url: window.location.origin + url, data: { q: q }, dataType: 'json' });
     }
 
-    // ---------- Campos do card Pessoa ----------
-    // o NºUSP é somente leitura: só é preenchido ao escolher uma pessoa na janela abaixo
-    const $codpes = $('#codpes');
-    const $nome = $('#nome');
+    // ---------- Cards de pessoa (autorizador e portador) ----------
+    // cada card tem campos {alvo}_codpes, {alvo}_nome...; o NºUSP é somente leitura:
+    // só é preenchido ao escolher uma pessoa na janela abaixo
+    const campoPessoa = (alvo, campo) => $('#' + alvo + '_' + campo);
 
     // Limpar: para registrar quem não tem NºUSP ou desfazer uma escolha errada
-    $('#limpar-pessoa').on('click', function () {
-        $codpes.val('');
-        $nome.val('');
+    $('.limpar-pessoa').on('click', function () {
+        const alvo = $(this).data('alvo');
+        campoPessoa(alvo, 'codpes').val('');
+        campoPessoa(alvo, 'nome').val('');
     });
 
     // ---------- Janela "Buscar pessoa" (NºUSP ou nome) ----------
@@ -61,6 +62,7 @@ $(function () {
     const $btnModal = $('#busca-pessoa-btn');
     const $resultados = $('#busca-pessoa-resultados');
     const statusModal = controlarIndicador($('#busca-pessoa-status').hide());
+    let alvoPessoa = null; // card que abriu a janela (autorizador ou portador)
 
     function buscarNoModal() {
         const q = $.trim($termo.val());
@@ -102,16 +104,20 @@ $(function () {
         }
     });
 
-    // escolher um resultado preenche o card Pessoa e fecha a janela
+    // escolher um resultado preenche o card que abriu a janela e a fecha
     $resultados.on('click', '.list-group-item', function () {
         const pessoa = $(this).data('pessoa');
-        $codpes.val(pessoa.codpes);
-        $nome.val(pessoa.nome);
+        campoPessoa(alvoPessoa, 'codpes').val(pessoa.codpes);
+        campoPessoa(alvoPessoa, 'nome').val(pessoa.nome);
         $modal.modal('hide');
     });
 
-    // a cada abertura começa limpa, com o cursor no campo de busca
-    $modal.on('show.bs.modal', function () {
+    // a cada abertura guarda qual card a abriu, mostra no título para quem é a
+    // busca e começa limpa, com o cursor no campo de busca
+    $modal.on('show.bs.modal', function (e) {
+        const $botao = $(e.relatedTarget);
+        alvoPessoa = $botao.data('alvo');
+        $('#modal-busca-pessoa-titulo').text('Buscar pessoa - ' + $botao.data('titulo'));
         $termo.val('');
         $resultados.empty();
         statusModal.limpar();

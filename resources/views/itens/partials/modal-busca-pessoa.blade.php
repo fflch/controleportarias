@@ -1,5 +1,5 @@
 {{-- Janela de busca de pessoa no replicado (pelo NºUSP ou pelo nome) --}}
-{{-- Aberta pelo botão "Buscar pessoa" do card Pessoa; o comportamento fica em itens/partials/busca-replicado --}}
+{{-- Aberta pelo botão "Buscar pessoa" de cada card de pessoa (itens/partials/card-pessoa); o comportamento fica em itens/partials/busca-replicado --}}
 {{-- Fica fora do <form>: o campo de busca não deve ser enviado nem o Enter submeter o formulário --}}
 <div class="modal fade" id="modal-busca-pessoa" tabindex="-1" role="dialog" aria-labelledby="modal-busca-pessoa-titulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable" role="document">

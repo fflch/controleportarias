@@ -19,53 +19,9 @@
                             @include('itens.partials.campo-setor', ['campo' => 'destino', 'label' => 'Destino', 'valor' => old('destino')])
                         </div>
                     </div>
-                    <div class="card mb-3">
-                        <div class="card-header font-weight-bold d-flex justify-content-between align-items-center">
-                            <span><i class="fas fa-user mr-1"></i> Pessoa</span>
-                            <button type="button" class="btn btn-sm btn-outline-primary" id="abrir-busca-pessoa"
-                                data-toggle="modal" data-target="#modal-busca-pessoa">
-                                <i class="fas fa-search"></i> Buscar pessoa
-                            </button>
-                        </div>
-                        <div class="card-body pb-0">
-                            <div class="mb-3">
-                                <label class="form-label">NºUSP</label>
-                                <div class="form-row">
-                                    <div class="col-md-4">
-                                        {{-- somente leitura: preenchido apenas pela janela "Buscar pessoa" --}}
-                                        <input type="text" class="form-control" name="codpes" id="codpes"
-                                            autocomplete="off" readonly value="{{ old('codpes') }}">
-                                    </div>
-                                    <div class="col-auto">
-                                        <button type="button" class="btn btn-outline-secondary" id="limpar-pessoa" title="Limpar NºUSP e nome">
-                                            <i class="fas fa-times"></i> Limpar
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Nome</label>
-                                <input type="text" class="form-control" name="nome" id="nome" value="{{ old('nome') }}">
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Tipo do Documento</label>
-                                <div class="form-row">
-                                    <div class="col-md-4">
-                                        <select class="form-control" name="tipo_documento" id="tipo_documento">
-                                            <option value="">Selecione...</option>
-                                            @foreach(\App\Models\Item::TIPOS_DOCUMENTO as $tipo)
-                                                <option value="{{ $tipo }}" @selected(old('tipo_documento') === $tipo)>{{ $tipo }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Documento</label>
-                                <input type="text" class="form-control" name="documento" id="documento" value="{{ old('documento') }}">
-                            </div>
-                        </div>
-                    </div>
+                    @foreach(array_keys(\App\Models\Item::PESSOAS) as $prefixo)
+                        @include('itens.partials.card-pessoa', ['prefixo' => $prefixo, 'item' => null])
+                    @endforeach
                     <div class="card mb-3">
                         <div class="card-header font-weight-bold"><i class="fas fa-laptop mr-1"></i> Equipamentos</div>
                         <div class="card-body pb-0">

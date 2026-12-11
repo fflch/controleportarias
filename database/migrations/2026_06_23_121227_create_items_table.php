@@ -15,10 +15,16 @@ return new class extends Migration
             $table->id();
             $table->string('origem');
             $table->string('destino');
-            $table->unsignedInteger('codpes')->nullable();
-            $table->string('nome')->nullable();
-            $table->string('tipo_documento')->nullable();
-            $table->string('documento')->nullable();
+            // pessoa que autorizou a saída
+            $table->unsignedInteger('autorizador_codpes')->nullable();
+            $table->string('autorizador_nome')->nullable();
+            $table->string('autorizador_tipo_documento')->nullable();
+            $table->string('autorizador_documento')->nullable();
+            // pessoa que entregou ou retirou o item
+            $table->unsignedInteger('portador_codpes')->nullable();
+            $table->string('portador_nome')->nullable();
+            $table->string('portador_tipo_documento')->nullable();
+            $table->string('portador_documento')->nullable();
             $table->text('observacao')->nullable();
             // quem cadastrou (obrigatório) e quem editou por último (vazio se nunca editado);
             // o banco impede apagar um usuário que aparece em qualquer uma das duas colunas

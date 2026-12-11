@@ -21,8 +21,8 @@
                     <tr>
                         <th>Origem</th>
                         <th>Destino</th>
-                        <th>NºUSP</th>
-                        <th>Nome</th>
+                        <th>Saída autorizada por</th>
+                        <th>Entregue ou Retirado por</th>
                         <th>Equipamentos</th>
                         <th width="200px">Ações</th>
                     </tr>
@@ -32,8 +32,14 @@
                     <tr>
                         <td>{{ $item->origem }}</td>
                         <td>{{ $item->destino }}</td>
-                        <td>{{ $item->codpes }}</td>
-                        <td>{{ $item->nome }}</td>
+                        @foreach(array_keys(\App\Models\Item::PESSOAS) as $p)
+                        <td>
+                            {{ $item->{"{$p}_nome"} }}
+                            @if($item->{"{$p}_codpes"})
+                                <small class="text-muted d-block">{{ $item->{"{$p}_codpes"} }}</small>
+                            @endif
+                        </td>
+                        @endforeach
                         {{-- primeiro patrimônio (ou descrição) e quantos equipamentos a mais --}}
                         <td>
                             {{ $item->resumo_equipamentos }}

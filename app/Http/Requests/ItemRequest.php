@@ -12,8 +12,9 @@ use Uspdev\Replicado\Pessoa;
 
 class ItemRequest extends FormRequest
 {
-    // pessoa encontrada no replicado para o NºUSP enviado (null se não encontrada)
-    private ?array $pessoaReplicado = null;
+    // pessoa encontrada no replicado para o NºUSP enviado em cada card,
+    // por prefixo de Item::PESSOAS (ausente se não informado ou não encontrado)
+    private array $pessoasReplicado = [];
 
     /**
      * Determine if the user is authorized to make this request.
@@ -25,10 +26,6 @@ class ItemRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // sem documento não faz sentido guardar o tipo (o select sempre envia um valor)
-        if (blank($this->documento)) {
-            $this->merge(['tipo_documento' => null]);
-        }
 
         // equipamentos: patrimônio só com dígitos (para comparar repetidos) e
         // linhas totalmente vazias descartadas
@@ -43,13 +40,22 @@ class ItemRequest extends FormRequest
             ->values()
             ->all()]);
 
-        // O NºUSP é somente leitura na tela, mas o bloqueio é só no navegador:
-        // confere no replicado e usa o nome de lá, para que NºUSP e nome sempre
-        // correspondam à mesma pessoa
-        if (filled($this->codpes) && ctype_digit((string) $this->codpes)) {
-            $this->pessoaReplicado = $this->buscarPessoa((int) $this->codpes);
-            if ($this->pessoaReplicado) {
-                $this->merge(['nome' => $this->pessoaReplicado['nome']]);
+        foreach (array_keys(Item::PESSOAS) as $p) {
+            // sem documento não faz sentido guardar o tipo (o select sempre envia um valor)
+            if (blank($this->input("{$p}_documento"))) {
+                $this->merge(["{$p}_tipo_documento" => null]);
+            }
+
+            // O NºUSP é somente leitura na tela, mas o bloqueio é só no navegador:
+            // confere no replicado e usa o nome de lá, para que NºUSP e nome sempre
+            // correspondam à mesma pessoa
+            $codpes = (string) $this->input("{$p}_codpes");
+            if ($codpes !== '' && ctype_digit($codpes)) {
+                $pessoa = $this->buscarPessoa((int) $codpes);
+                if ($pessoa) {
+                    $this->pessoasReplicado[$p] = $pessoa;
+                    $this->merge(["{$p}_nome" => $pessoa['nome']]);
+                }
             }
         }
     }
@@ -92,21 +98,13 @@ class ItemRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->regrasPessoas() + [
             'origem'         => 'required',
             'destino'        => ['required', function ($attribute, $value, $fail) {
                 if ($this->mesmoLocal($this->input('origem'), $value)) {
                     $fail('O destino deve ser diferente da origem.');
                 }
             }],
-            'codpes'         => ['nullable', 'integer', function ($attribute, $value, $fail) {
-                if (! $this->pessoaReplicado) {
-                    $fail('NºUSP não encontrado na base USP. Use o botão "Buscar pessoa".');
-                }
-            }],
-            'nome'           => 'required_without:codpes',
-            'documento'      => 'required_without:codpes|nullable|string|max:50',
-            'tipo_documento' => ['nullable', 'required_with:documento', Rule::in(Item::TIPOS_DOCUMENTO)],
             'equipamentos'   => 'required|array|min:1',
             'equipamentos.*.patrimonio' => ['nullable', 'distinct', function ($attribute, $value, $fail) {
                 if (! $this->patrimonioExiste($value)) {
@@ -121,16 +119,48 @@ class ItemRequest extends FormRequest
         ];
     }
 
+    // mesmas regras para cada pessoa: com NºUSP (conferido no replicado) ou com nome + documento
+    private function regrasPessoas(): array
+    {
+        $regras = [];
+        foreach (Item::PESSOAS as $p => $titulo) {
+            $regras["{$p}_codpes"] = ['nullable', 'integer', function ($attribute, $value, $fail) use ($p, $titulo) {
+                if (! isset($this->pessoasReplicado[$p])) {
+                    $fail("{$titulo}: NºUSP não encontrado na base USP. Use o botão \"Buscar pessoa\".");
+                }
+            }];
+            $regras["{$p}_nome"] = "required_without:{$p}_codpes|nullable|string|max:255";
+            $regras["{$p}_documento"] = "required_without:{$p}_codpes|nullable|string|max:50";
+            $regras["{$p}_tipo_documento"] = ['nullable', "required_with:{$p}_documento", Rule::in(Item::TIPOS_DOCUMENTO)];
+        }
+
+        return $regras;
+    }
+
+    // mensagens das pessoas, com o título do card para saber de qual pessoa é o erro
+    private function mensagensPessoas(): array
+    {
+        $mensagens = [];
+        foreach (Item::PESSOAS as $p => $titulo) {
+            $mensagens += [
+                "{$p}_codpes.integer" => "{$titulo}: o NºUSP deve ser um número inteiro.",
+                "{$p}_nome.required_without" => "{$titulo}: o nome é obrigatório quando não há NºUSP.",
+                "{$p}_nome.max" => "{$titulo}: o nome deve ter no máximo 255 caracteres.",
+                "{$p}_documento.required_without" => "{$titulo}: o documento é obrigatório quando não há NºUSP.",
+                "{$p}_documento.max" => "{$titulo}: o documento deve ter no máximo 50 caracteres.",
+                "{$p}_tipo_documento.required_with" => "{$titulo}: informe o tipo do documento.",
+                "{$p}_tipo_documento.in" => "{$titulo}: tipo de documento inválido.",
+            ];
+        }
+
+        return $mensagens;
+    }
+
     public function messages(): array
     {
-        return [
+        return $this->mensagensPessoas() + [
             'origem.required' => 'O campo origem é obrigatório.',
             'destino.required' => 'O campo destino é obrigatório.',
-            'codpes.integer' => 'O NºUSP deve ser um número inteiro.',
-            'nome.required_without' => 'O nome é obrigatório quando não há NºUSP.',
-            'documento.required_without' => 'O documento é obrigatório quando não há NºUSP.',
-            'tipo_documento.required_with' => 'Informe o tipo do documento.',
-            'tipo_documento.in' => 'Tipo de documento inválido.',
             'equipamentos.required' => 'Adicione pelo menos um equipamento.',
             'equipamentos.min' => 'Adicione pelo menos um equipamento.',
             'equipamentos.*.patrimonio.distinct' => 'Há patrimônio repetido na lista de equipamentos.',
