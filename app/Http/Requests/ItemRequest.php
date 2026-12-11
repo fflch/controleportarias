@@ -67,6 +67,15 @@ class ItemRequest extends FormRequest
         return ['codpes' => $codpes, 'nome' => trim($pessoa['nompesttd'] ?? '')];
     }
 
+    // origem e destino podem ser escolhidos na lista ou digitados: compara sem
+    // diferenciar maiúsculas/minúsculas e com espaços repetidos reduzidos a um
+    private function mesmoLocal(?string $origem, ?string $destino): bool
+    {
+        $normalizar = fn (?string $s) => mb_strtolower(preg_replace('/\s+/u', ' ', trim((string) $s)));
+
+        return $normalizar($origem) === $normalizar($destino);
+    }
+
     // aceita "200.106863" ou "200106863"; dump() retorna array quando encontra,
     // false quando não encontra e, no modo fake sem fixture, uma string
     private function patrimonioExiste(?string $patrimonio): bool
@@ -85,7 +94,11 @@ class ItemRequest extends FormRequest
     {
         return [
             'origem'         => 'required',
-            'destino'        => 'required',
+            'destino'        => ['required', function ($attribute, $value, $fail) {
+                if ($this->mesmoLocal($this->input('origem'), $value)) {
+                    $fail('O destino deve ser diferente da origem.');
+                }
+            }],
             'codpes'         => ['nullable', 'integer', function ($attribute, $value, $fail) {
                 if (! $this->pessoaReplicado) {
                     $fail('NºUSP não encontrado na base USP. Use o botão "Buscar pessoa".');

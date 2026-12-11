@@ -19,6 +19,18 @@ class Item extends Model
         'observacao',
     ];
 
+    // usuário que cadastrou o registro (gravado no store, não muda nas edições)
+    public function usuario()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    // último usuário que editou o registro (null se nunca foi editado)
+    public function editadoPor()
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
     public function fotos()
     {
         return $this->hasMany(Foto::class);

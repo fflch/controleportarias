@@ -36,6 +36,14 @@
             </table>
         </div>
         <p><strong>Observação:</strong> {{ $item->observacao }}</p>
+        <p class="text-muted small mb-0">
+            Cadastrado por {{ $item->usuario?->name ?? 'usuário removido' }}
+            em {{ $item->created_at?->format('d/m/Y H:i') }}
+            @if($item->updated_by)
+                <br>Última edição por {{ $item->editadoPor?->name ?? 'usuário removido' }}
+                em {{ $item->updated_at?->format('d/m/Y H:i') }}
+            @endif
+        </p>
 
         {{-- Fotos existentes --}}
         @if($item->fotos->isNotEmpty())

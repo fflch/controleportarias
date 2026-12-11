@@ -19,9 +19,11 @@ return new class extends Migration
             $table->string('nome')->nullable();
             $table->string('tipo_documento')->nullable();
             $table->string('documento')->nullable();
-            /* $table->string('patrimonio')->nullable(); */
-            /* $table->string('numero_serie')->nullable(); */
             $table->text('observacao')->nullable();
+            // quem cadastrou (obrigatório) e quem editou por último (vazio se nunca editado);
+            // o banco impede apagar um usuário que aparece em qualquer uma das duas colunas
+            $table->foreignId('user_id')->constrained()->restrictOnDelete();
+            $table->foreignId('updated_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->timestamps();
         });
     }

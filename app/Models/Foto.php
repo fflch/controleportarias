@@ -17,6 +17,11 @@ class Foto extends Model
         });
     }
 
+    public function item()
+    {
+        return $this->belongsTo(Item::class);
+    }
+
     protected function base64(): Attribute
     {
         return Attribute::make(

@@ -13,6 +13,10 @@ class FotoController extends Controller
         abort_unless(Gate::any(['admin', 'portaria']), 403);
 
         $foto->delete();
+
+        // remover foto também é uma edição do registro
+        $foto->item?->forceFill(['updated_by' => auth()->id()])->save();
+
         return back()->with('alert-success', 'Foto removida com sucesso!');
     }
 }

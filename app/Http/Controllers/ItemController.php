@@ -32,6 +32,7 @@ class ItemController extends Controller
         $item = DB::transaction(function () use ($request) {
             $item = new Item;
             $item->fill($request->safe()->except(['equipamentos', 'fotos']));
+            $item->user_id = $request->user()->id; // fora do $fillable: não vem do formulário
             $item->save();
 
             $item->equipamentos()->createMany($request->validated('equipamentos'));
@@ -48,7 +49,7 @@ class ItemController extends Controller
     {
         abort_unless(Gate::any(['admin', 'portaria']), 403);
 
-        $item->load(['fotos', 'equipamentos']);
+        $item->load(['fotos', 'equipamentos', 'usuario', 'editadoPor']);
         return view('itens.show', ['item' => $item]);
     }
 
@@ -66,6 +67,7 @@ class ItemController extends Controller
 
         DB::transaction(function () use ($request, $item) {
             $item->fill($request->safe()->except(['equipamentos', 'fotos']));
+            $item->updated_by = $request->user()->id;
             $item->save();
 
             // a lista enviada substitui a anterior
