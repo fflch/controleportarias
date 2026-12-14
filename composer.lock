@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7e0750773c7840c706c7b03a14373286",
+    "content-hash": "4cd525228aa76b17334bb6dc032211ee",
     "packages": [
         {
             "name": "brick/math",
@@ -6770,16 +6770,16 @@
         },
         {
             "name": "uspdev/cache",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/uspdev/cache.git",
-                "reference": "5ac05e7c2913ddb1e35f5652b0930f19b5fb283c"
+                "reference": "52f31d6664fb5aa7a8c4223a3f87826323b72815"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/uspdev/cache/zipball/5ac05e7c2913ddb1e35f5652b0930f19b5fb283c",
-                "reference": "5ac05e7c2913ddb1e35f5652b0930f19b5fb283c",
+                "url": "https://api.github.com/repos/uspdev/cache/zipball/52f31d6664fb5aa7a8c4223a3f87826323b72815",
+                "reference": "52f31d6664fb5aa7a8c4223a3f87826323b72815",
                 "shasum": ""
             },
             "require": {
@@ -6805,9 +6805,10 @@
             "homepage": "https://github.com/uspdev/cache",
             "support": {
                 "issues": "https://github.com/uspdev/cache/issues",
-                "source": "https://github.com/uspdev/cache/tree/1.0.0"
+                "source": "https://github.com/uspdev/cache/tree/1.1.0"
             },
-            "time": "2021-04-07T23:14:52+00:00"
+            "time": "2026-11-10T18:15:00+00:00",
+            "published-time": "2026-11-10T18:15:42+00:00"
         },
         {
             "name": "uspdev/cadastros-auxiliares-client",
@@ -7007,16 +7008,16 @@
         },
         {
             "name": "uspdev/senhaunica-socialite",
-            "version": "4.5.14",
+            "version": "4.5.15",
             "source": {
                 "type": "git",
                 "url": "https://github.com/uspdev/senhaunica-socialite.git",
-                "reference": "f6f0638291c0677be5166d623f4704fd647610ce"
+                "reference": "be618a009ad306511687e9f1a20e16792ab42373"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/uspdev/senhaunica-socialite/zipball/f6f0638291c0677be5166d623f4704fd647610ce",
-                "reference": "f6f0638291c0677be5166d623f4704fd647610ce",
+                "url": "https://api.github.com/repos/uspdev/senhaunica-socialite/zipball/be618a009ad306511687e9f1a20e16792ab42373",
+                "reference": "be618a009ad306511687e9f1a20e16792ab42373",
                 "shasum": ""
             },
             "require": {
@@ -7058,10 +7059,10 @@
             "homepage": "https://github.com/uspdev/senhaunica-socialite",
             "support": {
                 "issues": "https://github.com/uspdev/senhaunica-socialite/issues",
-                "source": "https://github.com/uspdev/senhaunica-socialite/tree/4.5.14"
+                "source": "https://github.com/uspdev/senhaunica-socialite/tree/4.5.15"
             },
-            "time": "2026-12-07T18:22:58+00:00",
-            "published-time": "2026-12-07T18:28:30+00:00"
+            "time": "2026-12-14T14:13:10+00:00",
+            "published-time": "2026-12-14T14:14:07+00:00"
         },
         {
             "name": "vlucas/phpdotenv",
