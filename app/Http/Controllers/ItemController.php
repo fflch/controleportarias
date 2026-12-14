@@ -174,10 +174,13 @@ class ItemController extends Controller
     {
         Gate::authorize('admin');
 
-        foreach ($item->fotos as $foto) {
-            $foto->delete();
-        }
-        $item->delete();
+        // fotos uma a uma para disparar Foto::deleted (apaga os arquivos após o commit)
+        DB::transaction(function () use ($item) {
+            foreach ($item->fotos as $foto) {
+                $foto->delete();
+            }
+            $item->delete();
+        });
 
         return redirect('/itens')->with('alert-success', 'Registro apagado com sucesso!');
     }

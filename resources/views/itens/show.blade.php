@@ -83,7 +83,7 @@
             <div class="foto-gallery" id="galeria">
                 @foreach($item->fotos as $foto)
                 <div class="foto-thumb">
-                    <img src="{{ $foto->base64 }}"
+                    <img src="{{ $foto->url }}" loading="lazy"
                         class="foto-thumb-img"
                         data-index="{{ $loop->index }}"
                         style="cursor: pointer;"
@@ -147,7 +147,7 @@
   @parent
 <script>
 document.addEventListener('DOMContentLoaded', function() {
-    const fotos = @json($item->fotos->map(fn($f) => $f->base64)->values());
+    const fotos = @json($item->fotos->map(fn($f) => $f->url)->values());
     let fotoAtual = 0;
 
     document.querySelectorAll('.foto-thumb-img').forEach(img => {

@@ -23,7 +23,7 @@
                 @if($item->fotos->isNotEmpty())
                     <div class="foto-gallery my-2">
                         @foreach($item->fotos as $foto)
-                            <div class="foto-thumb"><a href="{{ $foto->base64 }}" target="_blank"><img src="{{ $foto->base64 }}" alt="Foto"></a></div>
+                            <div class="foto-thumb"><a href="{{ $foto->url }}" target="_blank"><img src="{{ $foto->url }}" loading="lazy" alt="Foto"></a></div>
                         @endforeach
                     </div>
                 @endif

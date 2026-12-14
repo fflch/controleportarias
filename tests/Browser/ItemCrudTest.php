@@ -2,12 +2,16 @@
 
 namespace Tests\Browser;
 
+use App\Models\Item;
+use App\Models\Predio;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Laravel\Dusk\Browser;
 use Tests\DuskTestCase;
 
+// Com REPLICADO_FAKE=1 (CI): NºUSP 111111 = Lucas Andrade Ferreira e qualquer
+// patrimônio consultado existe (fixture Bempatrimoniado.dump)
 class ItemCrudTest extends DuskTestCase
 {
     use DatabaseTruncation;
@@ -25,13 +29,43 @@ class ItemCrudTest extends DuskTestCase
         return $destino;
     }
 
+    // origem/destino interno são Select2 com texto livre: define o valor direto no select
+    private function escolherSetor(Browser $browser, string $campo, string $valor): void
+    {
+        $browser->script(sprintf(
+            "$('#%s').append(new Option(%s, %s, true, true)).trigger('change');",
+            $campo, json_encode($valor), json_encode($valor)
+        ));
+    }
+
+    // prédio em que o usuário está: menu do topo (o item faz POST em /meu-predio/{id})
+    private function escolherPredio(Browser $browser, string $atual, string $novo): void
+    {
+        $browser->clickLink($atual)
+            ->waitForLink($novo)
+            ->clickLink($novo)
+            ->waitForText("Você está no prédio {$novo}.");
+    }
+
+    private function preencherPessoas(Browser $browser, string $autorizador, string $portador): void
+    {
+        $browser->type('autorizador_nome', $autorizador)
+            ->select('autorizador_tipo_documento', 'CPF')
+            ->type('autorizador_documento', '12345678900')
+            ->type('portador_nome', $portador)
+            ->select('portador_tipo_documento', 'RG')
+            ->type('portador_documento', '852963741');
+    }
+
     /**
-     * Teste completo do CRUD de itens:
-     * - registro sem NºUSP (validação de nome/documento)
-     * - upload de foto via arquivo
-     * - visualização, remoção de foto, edição
-     * - exclusão do registro
-     * - registro com NºUSP (validado no replicado) e recusa de patrimônio inexistente
+     * Fluxo completo:
+     * - cadastro de prédios e escolha do prédio no topo
+     * - saída para outro prédio: validação, equipamentos (com e sem patrimônio), foto,
+     *   remoção de foto, edição
+     * - recebimento no prédio de destino com divergência
+     * - entrada externa com NºUSP (nome vem do replicado)
+     * - saída externa (destino em texto livre, sem Select2)
+     * - exclusão
      */
     public function test_crud(): void
     {
@@ -39,125 +73,174 @@ class ItemCrudTest extends DuskTestCase
             $foto1Path = $this->fakeImagePath('foto1.jpeg');
             $foto2Path = $this->fakeImagePath('foto2.png');
 
-            // Login como admin
+            // Login como admin (SENHAUNICA_ADMINS)
             $browser->visit('/login')
                 ->type('#callback', 'http://controleportarias/callback')
                 ->type('#loginUsuario', '1111')
                 ->press('Login')
                 ->pause(100);
 
-            // Vai diretamente para a lista de registros
-            $browser->clickLink('Registros')
-                ->assertPathIs('/itens');
+            // Sem prédio escolhido não é possível registrar
+            $browser->visit('/itens/create?tipo=saida')
+                ->assertPathIs('/itens')
+                ->assertSee('Escolha no topo da tela o prédio em que você está antes de registrar.');
 
-            // Faz novo registro de item
-            $browser->clickLink('Novo Registro')
+            // Cadastro de prédios (admin)
+            $browser->visit('/predios');
+            foreach (['Prédio A', 'Prédio B'] as $nome) {
+                $browser->type('nome', $nome)
+                    ->press('Cadastrar')
+                    ->waitForText('Prédio cadastrado com sucesso!');
+            }
+            $browser->type('nome', 'Prédio A')
+                ->press('Cadastrar')
+                ->waitForText('Já existe um prédio com esse nome.');
+
+            $predioB = Predio::where('nome', 'Prédio B')->firstOrFail();
+
+            $this->escolherPredio($browser, 'Escolha seu prédio', 'Prédio A');
+
+            // ---------- Saída para outro prédio ----------
+            $browser->clickLink('Registrar saída')
                 ->assertPathIs('/itens/create')
-                ->assertSee('Novo Registro');
+                ->assertSee('Registrar saída')
+                ->assertSee('Pessoa - Saída autorizada por:')
+                ->assertSee('Pessoa - Retirado por:');
 
-            // Preenche form sem NºUSP (teste de validação)
-            $browser->type('origem', 'ADM-FFLCH')
-                ->type('destino', 'Letras')
-                ->press('Salvar')
-                ->pause(1000)
-                ->assertSee('O nome é obrigatório quando não há NºUSP.')
-                ->assertSee('O documento é obrigatório quando não há NºUSP.')
-                ->assertSee('A observação é obrigatória quando não há número de patrimônio.')
-                ->type('nome', 'Zé Ninguém')
-                ->select('tipo_documento', 'RG')
-                ->type('documento', '852963741')
-                ->type('numero_serie', '7895324')
+            // validação: sem origem/destino, pessoas e equipamentos
+            $browser->press('Salvar')
+                ->waitForText('O campo origem é obrigatório.')
+                ->assertSee('Escolha o prédio de destino.')
+                ->assertSee('Saída autorizada por: o nome é obrigatório quando não há NºUSP.')
+                ->assertSee('Retirado por: o documento é obrigatório quando não há NºUSP.')
+                ->assertSee('Adicione pelo menos um equipamento.');
+
+            $this->escolherSetor($browser, 'origem', 'ADM-FFLCH');
+            $this->escolherSetor($browser, 'destino', 'Letras');
+            // rádio custom do Bootstrap: o clique vai no rótulo, que cobre o input
+            $browser->click('label[for="destino_tipo_interno"]')
+                ->select('destino_predio_id', (string) $predioB->id);
+            $this->preencherPessoas($browser, 'Chefe do Setor', 'Zé Ninguém');
+
+            // equipamento com patrimônio (consulta o replicado) e um sem patrimônio
+            $browser->type('#patrimonio', '200999999')
+                ->press('Buscar e adicionar')
+                ->waitForText('200.999999')
+                ->press('Adicionar sem patrimônio')
+                ->type('input[name="equipamentos[1][descricao]"]', 'Monitor sem plaqueta')
+                ->type('input[name="equipamentos[1][numero_serie]"]', '7895324')
                 ->type('observacao', 'Texto sobre o item');
 
-            // Sobe a foto antes de registrar
+            // foto (reduzida no navegador antes de anexar)
             $browser->attach('#arquivo', $foto1Path)
                 ->waitFor('.foto-thumb', 5)
                 ->assertVisible('.foto-thumb img');
 
             $browser->press('Salvar')
-                ->pause(1000);
-
-            // Verifica se o Item foi registrado
-            $browser->assertPathIs('/itens')
-                ->assertSee('Item registrado com sucesso!')
-                ->assertSee('Letras')
-                ->assertSee('ADM-FFLCH')
+                ->waitForText('Registro salvo com sucesso!')
+                ->assertPathIs('/itens')
+                ->assertSee('Prédio A - ADM-FFLCH')
+                ->assertSee('Prédio B - Letras')
+                ->assertSee('Em trânsito')
                 ->assertSee('Zé Ninguém');
 
-            // Teste view show do item
-            $browser->clickLink('Ver')
-                ->assertSee('Registro')
+            $saida = Item::latest('id')->firstOrFail();
+
+            // detalhes: foto servida por /fotos/{id}
+            $browser->visit("/itens/{$saida->id}")
+                ->assertSee("Registro nº {$saida->id}")
                 ->assertPresent('.foto-thumb-img');
 
-            // Exclui a foto pelo X
+            // exclui a foto pelo X
             $browser->press('✕')
                 ->acceptDialog()
-                ->pause(500)
+                ->waitForText('Foto removida com sucesso!')
                 ->assertMissing('.foto-thumb-img');
 
-            // Edita: muda o nome e sobe uma nova foto
+            // edita: muda quem retirou e sobe uma nova foto
             $browser->clickLink('Editar')
                 ->assertSee('Editar Registro')
-                ->type('nome', 'Zé Ninguém-editado')
+                ->type('portador_nome', 'Zé Ninguém-editado')
                 ->attach('#arquivo', $foto2Path)
                 ->waitFor('.foto-thumb', 5)
-                ->assertVisible('.foto-thumb img')
                 ->press('Salvar')
-                ->pause(100)
-                ->assertSee('Registro editado com sucesso!');
+                ->waitForText('Registro editado com sucesso!')
+                ->assertSee('Zé Ninguém-editado')
+                ->assertPresent('.foto-thumb-img');
 
-            // Confere a foto na tela de detalhes
-            $browser->assertPresent('.foto-thumb-img');
+            // ---------- Recebimento no prédio de destino ----------
+            $this->escolherPredio($browser, 'Prédio A', 'Prédio B');
 
-            // Apaga o registro
-            $browser->press('Apagar')
-                ->acceptDialog()
-                ->pause(100)
-                ->assertPathIs('/itens')
-                ->assertSee('Registro apagado com sucesso');
+            $browser->clickLink('A receber')
+                ->assertPathIs('/receber')
+                ->assertSee('A receber - Prédio B')
+                ->assertSee('Prédio A - ADM-FFLCH');
 
-            // Faz novo registro de item
-            $browser->clickLink('Novo Registro')
-                ->assertPathIs('/itens/create');
+            $browser->clickLink('Receber')
+                ->assertSee("Receber registro nº {$saida->id}")
+                ->assertMissing('#obs-obrigatoria');
 
-            // Preenche form com NºUSP
-            // NºUSP é somente leitura (preenchido pela janela "Buscar pessoa", que
-            // consulta o replicado); no teste o valor é definido direto no campo.
-            // O servidor confere o NºUSP no replicado e grava o nome de lá: com
-            // REPLICADO_FAKE=1 (CI) a pessoa fake é 111111 - Lucas Andrade Ferreira
-            $browser->script("document.getElementById('codpes').value = '111111'");
-            $browser->type('origem', 'ADM-FFLCH')
-                ->type('destino', 'Letras')
-                ->type('nome', 'Nome digitado que será substituído')
-                ->type('patrimonio', '200.999999')
-                ->type('observacao', 'Texto sobre o item')
+            // desmarca o 2º equipamento: observação passa a ser obrigatória
+            $browser->script("document.querySelectorAll('.equipamento-recebido')[1].click();");
+            $browser->assertVisible('#obs-obrigatoria')
+                ->type('observacao_recebimento', 'O monitor não chegou.')
+                ->press('Confirmar recebimento')
+                ->waitForText("Recebimento do registro nº {$saida->id} confirmado com divergência.")
+                ->assertSee('Nada em trânsito para este prédio.');
+
+            $browser->visit("/itens/{$saida->id}")
+                ->assertSee('Recebido')
+                ->assertSee('Com divergência')
+                ->assertSee('O monitor não chegou.')
+                ->assertSee('Não chegou');
+
+            // ---------- Entrada externa (com NºUSP) ----------
+            $browser->clickLink('Entrada externa')
+                ->assertSee('Registrar entrada externa')
+                ->assertSee('Pessoa - Entrada autorizada por:')
+                ->assertSee('Pessoa - Entregue por:');
+
+            // NºUSP é somente leitura (preenchido pela janela "Buscar pessoa");
+            // o servidor confere no replicado e grava o nome de lá
+            $browser->script("document.getElementById('autorizador_codpes').value = '111111'");
+            $browser->type('origem', 'Fornecedor X');
+            $this->escolherSetor($browser, 'destino', 'Almoxarifado');
+            $this->preencherPessoas($browser, 'Nome digitado que será substituído', 'Entregador');
+            $browser->press('Adicionar sem patrimônio')
+                ->type('input[name="equipamentos[0][descricao]"]', 'Notebook novo')
                 ->press('Salvar')
-                ->pause(1000);
-
-            // Verifica se o Item foi registrado
-            $browser->assertPathIs('/itens')
-                ->assertSee('Item registrado com sucesso!')
-                ->assertSee('Letras')
-                ->assertSee('ADM-FFLCH')
+                ->waitForText('Registro salvo com sucesso!')
+                ->assertSee('Fornecedor X (externo)')
+                ->assertSee('Prédio B - Almoxarifado')
                 ->assertSee('Lucas Andrade Ferreira')
-                ->assertSee('111111');
+                ->assertSee('111111')
+                ->assertDontSee('Nome digitado que será substituído');
 
-            // Teste view show do item
-            $browser->clickLink('Ver')
-                ->assertSee('Registro')
-                ->clickLink('Editar')
-                ->assertSee('Editar Registro')
-                ->type('nome', 'João sem braço-editado')
+            // ---------- Saída externa ----------
+            $browser->clickLink('Registrar saída')
+                ->click('label[for="destino_tipo_externo"]')
+                ->assertMissing('#grupo-destino-predio')
+                ->assertMissing('#grupo-destino-setor')
+                ->assertVisible('#destino_externo');
+            $this->escolherSetor($browser, 'origem', 'Almoxarifado');
+            $browser->type('#destino_externo', 'Assistência técnica Y');
+            $this->preencherPessoas($browser, 'Chefe do Setor', 'Técnico');
+            $browser->press('Adicionar sem patrimônio')
+                ->type('input[name="equipamentos[0][descricao]"]', 'Impressora')
                 ->press('Salvar')
-                ->pause(100)
-                ->assertSee('Registro editado com sucesso!');
+                ->waitForText('Registro salvo com sucesso!')
+                ->assertSee('Assistência técnica Y (externo)')
+                ->assertSee('Saída concluída');
 
-            // Apaga o registro
-            $browser->press('Apagar')
+            // ---------- Exclusão (admin) ----------
+            $browser->visit("/itens/{$saida->id}")
+                ->press('Apagar')
                 ->acceptDialog()
-                ->pause(100)
-                ->assertPathIs('/itens')
-                ->assertSee('Registro apagado com sucesso');
+                ->waitForText('Registro apagado com sucesso!')
+                ->assertPathIs('/itens');
+
+            $this->assertNull(Item::find($saida->id));
+            $this->assertSame(2, Item::count());
         });
     }
 }

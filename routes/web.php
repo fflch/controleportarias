@@ -19,6 +19,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/itens/{item}/edit', [ItemController::class, 'edit']);
     Route::patch('/itens/{item}', [ItemController::class, 'update']);
     Route::delete('/itens/{item}', [ItemController::class, 'destroy']);
+    Route::get('/fotos/{foto}', [FotoController::class, 'show']); // arquivo da imagem
     Route::delete('/fotos/{foto}', [FotoController::class, 'destroy']); // (views:edit e show)
 
     // chegada no prédio de destino das saídas em trânsito

@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class Foto extends Model
@@ -12,8 +12,11 @@ class Foto extends Model
 
     protected static function booted()
     {
-        static::deleting(function (Foto $foto) {
-            Storage::disk('fotos')->delete($foto->foto);
+        // Apaga o arquivo só depois que a remoção no banco for confirmada: se o
+        // DELETE (ou a transação em volta dele) falhar, o arquivo continua no disco.
+        // Fora de transação, afterCommit executa na hora.
+        static::deleted(function (Foto $foto) {
+            DB::afterCommit(fn () => Storage::disk('fotos')->delete($foto->foto));
         });
     }
 
@@ -22,10 +25,9 @@ class Foto extends Model
         return $this->belongsTo(Item::class);
     }
 
-    protected function base64(): Attribute
+    // endereço da imagem (FotoController::show)
+    public function getUrlAttribute(): string
     {
-        return Attribute::make(
-            get: fn () => 'data:image/jpeg;base64,' . base64_encode(Storage::disk('fotos')->get($this->foto)),
-        );
+        return "/fotos/{$this->id}";
     }
 }
